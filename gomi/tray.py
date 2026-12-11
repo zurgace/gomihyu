@@ -12,7 +12,8 @@ restart her: her normal shutdown, then a start), "Open log" (the read lines for 
 there now), "Shut down" (Ctrl+C: she writes her diary first; clicking again skips it). The icon goes once she's
 stopped, however she stopped ("gomi goodnight" too), with a notification if she crashed; and she stops if
 the tray goes. Without a token in .env (a first install), the settings window opens instead, and she starts
-from its Start button (user, 2026-12-11).
+from its Start button (user, 2026-12-11); so it does when she stops with an error before getting onto Discord
+(user, Dec 11: "open the settings window when she crashes at login"), whose Check then says why.
 
 Windows has no SIGTERM: she runs with GOMI_STOP_ON_EOF, and bot.py takes the end of her input like Ctrl+C.
 """
@@ -31,7 +32,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 if not __package__:  # run as a file (gomihyu.desktop): the gomi package is the folder above
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from gomi.settings_window import SettingsWindow, open_externally, token_ok
+from gomi.settings_window import RED, SettingsWindow, open_externally, say, token_ok
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -55,6 +56,9 @@ def tray(app: QApplication, bot: subprocess.Popen, start) -> QSystemTrayIcon:
 
     def shut_down(restart=False):
         nonlocal stopping, again, killed
+        if bot.poll() is not None:
+            app.quit()  # she's already off (her setup window is up after a failed login)
+            return
         if stopping and restart:
             return  # already on her way down
         again = restart
@@ -91,18 +95,23 @@ def tray(app: QApplication, bot: subprocess.Popen, start) -> QSystemTrayIcon:
         if code == 0 or killed:
             app.quit()
             return
-        if LOG.exists() and "LoginFailure" in LOG.read_text(encoding="utf-8", errors="replace"):
-            token_refused()  # else the next start, with a token in .env, would skip the window and crash again
+        output = LOG.read_text(encoding="utf-8", errors="replace") if LOG.exists() else ""
+        if not stopping and "Logged in as" not in output:  # bot.py's line once she's on Discord
+            # Else the next start, with a token in .env, would skip the window and crash again.
+            not_on_discord("Discord didn't take her token: paste a new one." if "LoginFailure" in output else
+                           "She couldn't get onto Discord. Press Check to see why; if it says she's ready, her log "
+                           "says (right-click her icon, Open log).")
             return
         icon.showMessage("Gomi stopped", f"She crashed (exit code {code}): see {LOG}", QSystemTrayIcon.MessageIcon.Critical)
         QTimer.singleShot(5000, app.quit)  # time for the notification to go out
 
-    def token_refused():
-        """Discord refused her token (reset or deleted): the setup window, which starts her again, or quits."""
+    def not_on_discord(why):
+        """She stopped before getting onto Discord (her token reset, Message Content Intent off, no internet): the
+        setup window, whose Check says which; its Start starts her again, closing it quits."""
         nonlocal window
-        icon.showMessage("Gomi stopped", "Discord didn't take her token: paste a new one.",
-                         QSystemTrayIcon.MessageIcon.Warning)
+        icon.showMessage("Gomi stopped", why, QSystemTrayIcon.MessageIcon.Warning)
         window = SettingsWindow(first_run=True)
+        say(window.status, why, RED)
         window.go.connect(start_again)
         window.closed.connect(app.quit)
         window.show()

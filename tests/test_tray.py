@@ -2,8 +2,8 @@ import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"] 
 # tray.py with a fake bot (gomi/__main__.py): Shut down sends SIGTERM (again: skip the diary), or on Windows closes
 # her input (again: kills her, which isn't a crash), the tray quits when she exits (later after a crash), Settings…
 # then Restart her shuts her down and starts her again, her output lands in data/gomi.log, a second tray won't
-# start, killing the tray stops her, a token Discord refuses opens the setup window (whose Start starts her again),
-# and a first run (no .env) opens the settings window and starts her from it.
+# start, killing the tray stops her, a crash before she got onto Discord (her token refused, ...) opens the setup
+# window (whose Start starts her again), and a first run (no .env) opens the settings window and starts her from it.
 import os, shutil, signal, subprocess, sys, time, types
 from pathlib import Path
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -66,30 +66,43 @@ app.exec()
 assert bot.returncode == 0 and marker.read_text() == "diary\n"
 icon.hide(); marker.unlink()
 
-bot = fake(FAKE_CRASH="1")                                            # crash: notification, quits 5s later
+tray.LOG.parent.mkdir(); tray.LOG.write_text("Logged in as Gomihyu\n")  # (the fakes print elsewhere)
+bot = fake(FAKE_CRASH="1")                                            # crash once on Discord: notification, quits 5s later
 icon = tray.tray(app, bot, fake); start = time.time(); app.exec()
-assert bot.returncode == 3 and 5 <= time.time() - start < 9
+assert bot.returncode == 3 and 5 <= time.time() - start < 9 and not shown()
 icon.hide()
 
-tray.LOG.parent.mkdir()                                               # Discord refused her token (reset): the setup
-tray.LOG.write_text("discord.errors.LoginFailure: Improper token has been passed.\n")  # window, not a quit; its
-bot = fake(FAKE_CRASH="1"); started = []                              # Start starts her again
-icon = tray.tray(app, bot, lambda: started.append(fake()) or started[-1])
-def refused():
-    if not shown(): return QTimer.singleShot(200, refused)
-    window, = shown()
-    assert window.first_run and window.token.text() == "fake-token"
-    window.save_button.setEnabled(True); window.save_button.click()  # as once the Check passes (tested below)
-QTimer.singleShot(200, refused)
-def back():
-    if started and icon.toolTip() == "Gomi":
-        poll.stop(); QTimer.singleShot(500, action(icon, "Shut down").trigger)
-poll = QTimer(interval=200, timeout=back); poll.start()
-guard = QTimer(singleShot=True, interval=20000, timeout=app.quit); guard.start()  # stopped: it'd quit a later test
-app.exec(); guard.stop()
-assert bot.returncode == 3 and len(started) == 1 and started[0].returncode == 0, started
-assert marker.read_text() == "diary\n" and not shown()
-icon.hide(); marker.unlink(); shutil.rmtree(T / "data")
+# A crash before she got onto Discord: the setup window, saying why, not a quit; its Start starts her again, and
+# Shut down while it's up quits. A refused token (reset) is named; the rest (intent off, no internet), the Check says.
+for output, why, press in [("discord.errors.LoginFailure: Improper token has been passed.\n", "Discord didn't take her token", "Start"),
+                           ("discord.errors.PrivilegedIntentsRequired: Shard ID None is requesting privileged intents\n",
+                            "She couldn't get onto Discord. Press Check", "Start"),
+                           ("Traceback (most recent call last):\n", "She couldn't get onto Discord", "Shut down")]:
+    tray.LOG.write_text(output)
+    bot = fake(FAKE_CRASH="1"); started = []
+    icon = tray.tray(app, bot, lambda: started.append(fake()) or started[-1])
+    def refused():
+        if not shown(): return QTimer.singleShot(200, refused)
+        window, = shown()
+        assert window.first_run and window.token.text() == "fake-token" and window.status.text().startswith(why)
+        if press == "Shut down": return action(icon, "Shut down").trigger()
+        window.save_button.setEnabled(True); window.save_button.click()  # as once the Check passes (tested below)
+    QTimer.singleShot(200, refused)
+    def back():
+        if started and icon.toolTip() == "Gomi":
+            poll.stop(); QTimer.singleShot(500, action(icon, "Shut down").trigger)
+    poll = QTimer(interval=200, timeout=back); poll.start()
+    guard = QTimer(singleShot=True, interval=20000, timeout=app.quit); guard.start()  # stopped: it'd quit a later test
+    app.exec(); guard.stop(); poll.stop()
+    if press == "Start":
+        assert bot.returncode == 3 and len(started) == 1 and started[0].returncode == 0, started
+        assert marker.read_text() == "diary\n" and not shown()
+        marker.unlink()
+    else:
+        assert bot.returncode == 3 and started == [] and not marker.exists()
+        for window in shown(): window.hide()
+    icon.hide()
+shutil.rmtree(T / "data")
 
 tray.sys = types.SimpleNamespace(platform="win32")                    # Windows: no SIGTERM
 for clicks, code in [(1, 0), (2, -signal.SIGKILL)]:                   # input closed: her diary; again: killed, no crash
