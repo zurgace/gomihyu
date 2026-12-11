@@ -49,7 +49,8 @@ async def main():
     await bot.on_message(msg("<@1> are you broken", [ME]))
     assert ch.sent[-1] == "smash, obviously." and len(calls) == 2
     assert calls[0]["options"] == {"num_ctx": 8192, "num_predict": 200} and calls[1]["options"] == {"num_ctx": 8192}
-    assert bot.model_thinks is True
+    assert bot.always_thinking_models == {bot.MODEL_NAME}
+    assert bot.cap(80, model="separate-vision-model") == {"num_predict": 80}
 
     # ...and from then on, one uncapped call per reply: no wasted capped attempt
     calls.clear()
@@ -57,12 +58,12 @@ async def main():
     assert ch.sent[-1] == "smash, obviously." and len(calls) == 1 and calls[0]["options"] == {"num_ctx": 8192}
 
     # thinking that leaves half an answer at the cap is retried too, not trimmed and sent
-    bot.model_thinks = False; mode["partial"] = "Smash. Obviously, because"; calls.clear()
+    bot.always_thinking_models.clear(); mode["partial"] = "Smash. Obviously, because"; calls.clear()
     await bot.on_message(msg("smash or mario kart"))
     assert ch.sent[-1] == "smash, obviously." and len(calls) == 2 and calls[1]["options"] == {"num_ctx": 8192}
 
     # reasoning inside the content is never posted: closed, unclosed, or with only the closing tag
-    mode.pop("partial"); bot.model_thinks = True
+    mode.pop("partial")
     for raw, sent in [("<think>they want a game pick</think>\n\nsmash, duh.", "smash, duh."),
                       ("they want a game pick\n</think>\nmario kart, duh.", "mario kart, duh."),
                       ("peak. <think>should I add", "peak.")]:
@@ -82,13 +83,14 @@ async def main():
 
     # OLLAMA_THINK on: her replies think, uncapped (the thinking counts against the cap), and the thought is
     # logged, never posted; that's not a model thinking when told not to. Reading the room still doesn't think.
-    bot.OLLAMA_THINK, bot.model_thinks, mode["honors_think"] = True, False, True
+    bot.OLLAMA_THINK, mode["honors_think"] = True, True
+    bot.always_thinking_models.clear()
     bot.REACT_ONLY_MAX_WORDS = 0; calls.clear(); logged = []
     class Keep(logging.Handler):
         def emit(self, record): logged.append(record.getMessage())
     bot.log.addHandler(Keep())
     await bot.on_message(msg("<@1> smash or mario kart", [ME]))
-    assert ch.sent[-1] == "smash, obviously." and len(calls) == 1 and bot.model_thinks is False
+    assert ch.sent[-1] == "smash, obviously." and len(calls) == 1 and not bot.always_thinking_models
     assert calls[0]["think"] is True and calls[0]["options"] == {"num_ctx": 8192}
     assert any(line.startswith("She thought (16 words") and "respond as Gomi" in line for line in logged), logged
     bot.CHIME_IN_THRESHOLD = 6; calls.clear()
@@ -106,7 +108,7 @@ asyncio.run(main())
 out = subprocess.run([sys.executable, "-c", "from gomi import bot; print(bot.OLLAMA_THINK)"], cwd=REPO,
                      env={**os.environ, "OLLAMA_THINK": "true"}, capture_output=True, text=True)
 assert out.stdout.strip().endswith("True"), out
-out = subprocess.run([sys.executable, "-c", "from gomi import bot; print(bot.model_thinks, bot.cap(200, bot.OLLAMA_THINK), bot.cap(80))"],
+out = subprocess.run([sys.executable, "-c", "from gomi import bot; print(bot.cap(200, bot.OLLAMA_THINK), bot.cap(80))"],
                      cwd=REPO, env={**os.environ, "OLLAMA_THINK": "true"}, capture_output=True, text=True)
-assert out.stdout.strip().endswith("False {} {'num_predict': 80}"), out  # replies uncapped from the first, the rest not
+assert out.stdout.strip() == "{} {'num_predict': 80}", out
 print("OLLAMA_THINK ENV OK")

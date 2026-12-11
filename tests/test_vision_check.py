@@ -14,6 +14,8 @@ def make(mode):
     async def handler(request):
         body = await request.json(); seen.append(body)
         if mode == "missing": return web.json_response({"error": "model 'gemma4:e4b' not found"}, status=404)
+        if mode == "malformed": return web.json_response({"message": None})
+        if mode == "ambiguous": return web.json_response({"message": {"content": "red, green, blue or yellow"}})
         rgb = colour(body["messages"][0]["images"][0])
         answer = NAMES[rgb] if mode == "sees" else ("Black" if mode == "blank" else "Purple")
         return web.json_response({"message": {"content": answer}, "done": True})
@@ -24,11 +26,12 @@ def serve(mode, port):
     runner = web.AppRunner(app); loop.run_until_complete(runner.setup())
     loop.run_until_complete(web.TCPSite(runner, "127.0.0.1", port).start())
     threading.Thread(target=loop.run_forever, daemon=True).start()
-def run(port):
-    env = dict(os.environ, OLLAMA_URL=f"http://127.0.0.1:{port}/api/chat", OLLAMA_MODEL="gemma4:e4b")
+def run(port, vision_model=""):
+    env = dict(os.environ, OLLAMA_URL=f"http://127.0.0.1:{port}/api/chat", OLLAMA_MODEL="gemma4:e4b",
+               VISION_MODEL=vision_model)
     r = subprocess.run([sys.executable, SCRIPT], capture_output=True, text=True, env=env, timeout=60)
     return r.returncode, r.stdout
-for i, mode in enumerate(["sees", "blank", "missing", "wrong"]):
+for i, mode in enumerate(["sees", "blank", "missing", "wrong", "ambiguous", "malformed"]):
     serve(mode, 8750 + i)
 code, out = run(8750); print(out)
 assert code == 0 and "She can see" in out and out.count("right") >= 4
@@ -40,6 +43,10 @@ code, out = run(8752); print(out)
 assert code == 2 and "HTTP 404" in out and "not found" in out
 code, out = run(8753); print(out)
 assert code == 1 and "Only 0 of 4 right" in out
+code, out = run(8754, "separate-vision-model")
+assert code == 1 and "Only 0 of 4 right" in out and seen[-1]["model"] == "separate-vision-model"
+code, out = run(8755)
+assert code == 2 and "unusable response" in out
 code, out = run(8799); print(out)                                    # nothing listening
 assert code == 2 and "Couldn't reach Ollama" in out
 print("VISION CHECK TESTS PASSED")

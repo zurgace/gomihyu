@@ -17,6 +17,7 @@ if they stop working, compare PIP with that notebook's first cell.
 """
 
 RUN = 0  # weekly.py writes the run number here when it pushes this script
+BUILD_ID = ""  # stamped with the build's ID so a redo cannot pick up its predecessor's dataset or model
 
 import gc
 import glob
@@ -42,7 +43,7 @@ PIP = [
 ]
 LLAMA_CPP = "https://github.com/ggml-org/llama.cpp"
 START = time.time()
-result = {"run": RUN}
+result = {"run": RUN, "build_id": BUILD_ID}
 
 
 def say(text: str) -> None:
@@ -76,8 +77,10 @@ def load_data() -> tuple[dict, list[dict]]:
     if config.get("run") != RUN:
         fail(f"the attached data is for run {config.get('run')}, not run {RUN}: Kaggle was still serving the "
              "dataset's older version. Wait a few minutes and run weekly.py upload again.")
-    lines = (Path(found[0]).parent / "train.jsonl").read_text(encoding="utf-8").splitlines()
-    return config, [json.loads(line) for line in lines if line.strip()]
+    if BUILD_ID and config.get("build_id") != BUILD_ID:
+        fail(f"the dataset is from a different build of run {RUN}. Wait for Kaggle to process the upload and retry.")
+    with (Path(found[0]).parent / "train.jsonl").open(encoding="utf-8") as lines:
+        return config, [json.loads(line) for line in lines if line.strip()]
 
 
 def check_gpu() -> str:
@@ -91,12 +94,20 @@ def check_gpu() -> str:
     return name
 
 
-def masks_prompts(trainer, tokenizer, reply: str) -> bool:
-    """Whether training only sees her reply: the first example's unmasked tokens are just that."""
-    labels = trainer.train_dataset[0]["labels"]
-    kept = [token for token in labels if token != -100]
+def masks_prompts(trainer, tokenizer, replies: list[str]) -> bool:
+    """Every example must expose just its complete answer to the loss."""
     text_tokenizer = getattr(tokenizer, "tokenizer", tokenizer)
-    return 0 < len(kept) < len(labels) and " ".join(reply.split())[:30] in " ".join(text_tokenizer.decode(kept).split())
+    if len(trainer.train_dataset) != len(replies):
+        return False
+    for row, reply in zip(trainer.train_dataset, replies):
+        labels = row["labels"]
+        kept = [token for token in labels if token != -100]
+        if not 0 < len(kept) < len(labels):
+            return False
+        answer = text_tokenizer.decode(kept, skip_special_tokens=True)
+        if answer.split() != reply.split():
+            return False
+    return True
 
 
 def train(config: dict, rows: list[dict]) -> Path:
@@ -142,7 +153,7 @@ def train(config: dict, rows: list[dict]) -> Path:
                        bf16=False,  # the T4 has none; Unsloth trains Gemma 4 in float32 there ("Using float32")
                        **{length: max_len}))
     trainer = train_on_responses_only(trainer)
-    if not masks_prompts(trainer, tokenizer, replies[0]):  # the template's markers weren't found: say so
+    if not masks_prompts(trainer, tokenizer, replies):
         fail("couldn't mask the prompts, so it would train on the chat log too; Unsloth's Gemma 4 chat "
              "template may have changed (see the notebook named at the top)")
     say(f"Training: {config['epochs']} epoch(s), LoRA rank {config['rank']}, learning rate {config['lr']}")

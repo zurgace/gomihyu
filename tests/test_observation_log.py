@@ -66,6 +66,14 @@ with (log.folder / local_day(arrival) / "8.jsonl").open("a") as f:
 assert [e["id"] for e in log.read(8)] == [10, 11]
 assert [raw_author_text(e) for e in log.read(8)] == ["old plain words", "new plain words"]
 
+# A crash halfway through a multibyte character cannot consume the next good record.
+with (log.folder / local_day(arrival) / "8.jsonl").open("ab") as file:
+    file.write(b'"\xf0\x9f')
+unusual = "first\u2028second\u0085third"
+log.add(8, "#legacy", 12, 3, "Sol", unusual, when=arrival + 1)
+log.forget(8, {10})
+assert [e["text"] for e in log.read(8)] == ["new plain words", unusual]
+
 
 async def diary_boundary():
     os.environ.update(DISCORD_BOT_TOKEN="fake", PEOPLE_FILE=str(TMP / "people.json"))

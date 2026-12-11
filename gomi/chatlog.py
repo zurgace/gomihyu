@@ -65,8 +65,12 @@ class ChatLog:
     def _append(self, channel_id: int, entry: dict) -> None:
         path = self.folder / local_day(entry["time"]) / f"{channel_id}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        with path.open("a+b") as f:
+            if f.tell():
+                f.seek(-1, 2)
+                if f.read(1) != b"\n":
+                    f.write(b"\n")  # a crash left the last record unterminated
+            f.write((json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8"))
 
     def _days(self) -> list[Path]:
         return sorted(p for p in self.folder.glob("*") if p.is_dir() and DAY.match(p.name)) if self.folder.is_dir() else []
@@ -85,19 +89,29 @@ class ChatLog:
         for day in self._days():
             if day.name < first_day or not (path := day / f"{channel_id}.jsonl").exists():
                 continue
-            for line in path.read_text(encoding="utf-8").splitlines():
-                try:
-                    entry = json.loads(line)
-                except json.JSONDecodeError:
-                    continue  # a line cut off by a crash
-                if not isinstance(entry, dict):
-                    continue
-                if entry.get("kind") == "context":
-                    if entry.get("id") is not None and isinstance(entry.get("context"), str):
-                        contexts[entry["id"]] = entry["context"]
-                elif (after < float(entry.get("time", 0)) <= before
-                      and (reactions or entry.get("kind", "message") == "message")):
-                    entries.append(entry)
+            with path.open("rb") as file:
+                for line in file:
+                    try:
+                        entry = json.loads(line)
+                    except ValueError:
+                        continue  # a crash can cut off a JSON record or a UTF-8 character
+                    if not isinstance(entry, dict) or not isinstance(entry.get("id"), (int, type(None))):
+                        continue
+                    kind = entry.get("kind", "message")
+                    if kind == "context":
+                        if entry.get("id") is not None and isinstance(entry.get("context"), str):
+                            contexts[entry["id"]] = entry["context"]
+                        continue
+                    if kind != "message" and not reactions:
+                        continue
+                    try:
+                        when = float(entry["time"])
+                    except (KeyError, TypeError, ValueError, OverflowError):
+                        continue
+                    if (math.isfinite(when) and after < when <= before
+                            and isinstance(entry.get("text"), str) and isinstance(entry.get("author"), str)):
+                        entry["time"] = when
+                        entries.append(entry)
         for entry in entries:
             if entry.get("kind", "message") == "message" and entry.get("id") in contexts:
                 entry["context"] = contexts[entry["id"]]
@@ -109,17 +123,18 @@ class ChatLog:
             path = day / f"{channel_id}.jsonl"
             if not path.exists():
                 continue
-            lines = path.read_text(encoding="utf-8").splitlines()
+            with path.open("rb") as file:
+                lines = file.readlines()
             kept = []
             for line in lines:
                 try:
                     message_id = json.loads(line).get("id")
-                except (json.JSONDecodeError, AttributeError):
+                except (ValueError, AttributeError):
                     message_id = None
-                if message_id not in message_ids:
+                if not isinstance(message_id, int) or message_id not in message_ids:
                     kept.append(line)
             if len(kept) == len(lines):
                 continue
             tmp = path.with_name(path.name + ".tmp")
-            tmp.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
+            tmp.write_bytes(b"".join(kept))
             tmp.replace(path)

@@ -131,6 +131,9 @@ async def main():
     assert bot.avatar_key == "a2" and not looks() and bot.avatar_description == "a grumpy grey hamster"
     calls.clear(); await say(ch, KAZ, "", attachments=[pic("/avatar.png")])
     assert list(bot.history[1])[-1] == "kaz0: [image: Gomi's own avatar, a grumpy grey hamster]"
+    # A repost of the same URL after the switch gets the current avatar label too.
+    await say(ch, KAZ, "", attachments=[pic("/copy.jpg")])
+    assert list(bot.history[1])[-1] == "kaz0: [image: Gomi's own avatar, a grumpy grey hamster]"
 
     # Discord's default avatar isn't hers; a failed download changes nothing
     ME.avatar = None; await bot.learn_avatar(); assert bot.avatar_key == "a2"

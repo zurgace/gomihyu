@@ -1,12 +1,13 @@
 """
-ARCHIVED until training on a rented GPU is set up; runs from here as is.
+Parked Discord-export experiment. The weekly fine-tune uses a separate dataset builder.
 
 Step 1 of 3: pull training replies out of your Discord data export.
 
     python3 archive/discord-pipeline/extract.py ~/Downloads/package/Messages   # -> archive/discord-pipeline/data/replies.jsonl
 
-Only public server channels are read. DMs, group DMs and private threads are skipped without
-opening their messages. Messages sent within BURST_GAP seconds of each other in one channel
+Only the listed server channel types are read. These can include permission-restricted channels.
+DMs, group DMs and private threads are skipped without opening their messages.
+Messages sent within BURST_GAP seconds of each other in one channel
 become one reply, a line each, since she answers with a single message. Links, @mentions, bot
 commands, spoiler bars and custom emojis she can't post are stripped. A reply is dropped if it
 has a slur, an email address or a phone number, or ends up outside --min-words..--max-words.
@@ -28,7 +29,7 @@ from gomi.censor import has_slur  # noqa: E402
 from gomi.emojis import CUSTOM  # noqa: E402
 
 OUT = HERE / "data" / "replies.jsonl"
-# Channel types whose messages anyone in the server could read. Everything else is private.
+# These are server channel types. The export's type field does not describe its permissions.
 PUBLIC_CHANNELS = {"GUILD_TEXT", "GUILD_VOICE", "GUILD_NEWS", "GUILD_ANNOUNCEMENT", "PUBLIC_THREAD",
                    "NEWS_THREAD", "ANNOUNCEMENT_THREAD"}
 BURST_GAP = 90  # seconds between messages that still count as one reply
@@ -73,6 +74,8 @@ def main():
     parser.add_argument("--max-words", type=int, default=120, help="her replies are capped around 150 words")
     parser.add_argument("--since", type=int, help="only messages from this year on, e.g. 2024")
     args = parser.parse_args()
+    if not args.export.is_dir():
+        parser.error(f"Discord Messages directory does not exist: {args.export}")
 
     skipped, dropped, seen, kept, read = {}, {}, set(), [], 0
     for channel_file in sorted(args.export.glob("c*/channel.json")):

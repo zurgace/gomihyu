@@ -38,16 +38,18 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE), str(ROOT / "tools")]
 
-from dotenv import load_dotenv  # noqa: E402
+from dotenv import dotenv_values, load_dotenv  # noqa: E402
 
 import build_dataset  # noqa: E402  (finetuning/build_dataset.py)
 from gomi.chatlog import ChatLog, local_day  # noqa: E402
@@ -106,9 +108,9 @@ def reached(run: dict, stage: str) -> bool:
 
 def pick_run(state: dict, stage: str, number: int | None = None) -> dict:
     """The run a step works on: --run N, else the newest that has reached `stage`."""
-    runs = [r for r in state["runs"] if (r["run"] == number if number else reached(r, stage))]
+    runs = [r for r in state["runs"] if (r["run"] == number if number is not None else reached(r, stage))]
     if not runs:
-        raise Stop(f"No run {number} built yet." if number else f"No run has got as far as '{stage}' yet: see "
+        raise Stop(f"No run {number} built yet." if number is not None else f"No run has got as far as '{stage}' yet: see "
                    "weekly.py status.")
     return runs[-1]
 
@@ -127,17 +129,14 @@ def new_examples(before: dict, landed: int, voice: int) -> int | None:
 # --- .env
 
 def env_get(key: str) -> str | None:
-    for line in ENV.read_text(encoding="utf-8").splitlines() if ENV.exists() else []:
-        if match := re.match(rf"\s*{key}\s*=(.*)$", line):
-            return match.group(1).strip().strip("\"'")
-    return None
+    return dotenv_values(ENV, interpolate=False).get(key)
 
 
 def env_set(values: dict[str, str | None]) -> None:
     """Sets (or with None, removes) these keys in .env, keeping every other line as it is."""
     out, done = [], set()
     for line in ENV.read_text(encoding="utf-8").splitlines() if ENV.exists() else []:
-        match = re.match(r"\s*([A-Za-z_]\w*)\s*=", line)
+        match = re.match(r"\s*(?:export\s+)?([A-Za-z_]\w*)\s*=", line)
         if match and match.group(1) in values:
             key = match.group(1)
             if key not in done and values[key] is not None:
@@ -146,7 +145,9 @@ def env_set(values: dict[str, str | None]) -> None:
             continue
         out.append(line)
     out += [f"{key}={value}" for key, value in values.items() if key not in done and value is not None]
-    ENV.write_text("\n".join(out) + "\n", encoding="utf-8")
+    with tempfile.NamedTemporaryFile(mode="w", dir=ENV.parent, encoding="utf-8", delete=False) as tmp:
+        tmp.write("\n".join(out) + "\n")
+    os.replace(tmp.name, ENV)
 
 
 # --- the outside world: Kaggle's CLI, ollama's CLI and Ollama's API
@@ -221,7 +222,8 @@ def cmd_build(args) -> bool:
 
     chat_log = ChatLog(ROOT / setting("CHAT_LOG_DIR", "data/chatlogs"))
     earned = build_dataset.read_jsonl(ROOT / setting("EARNED_FILE", "data/earned_examples.jsonl"), real=True)
-    voice = len(build_dataset.voice_pool(chat_log))
+    pool = build_dataset.voice_pool(chat_log)
+    voice = len(pool)
     new = new_examples(before, len(earned), voice)
     since = f"run {before['run']}" if "run" in before else "the start"
     if new is None:
@@ -239,14 +241,14 @@ def cmd_build(args) -> bool:
 
     anchor, runs = float(setting("MELD_ANCHOR", "0.3")), int(setting("MELD_RUNS", str(MELD_RUNS)))
     seed = build_dataset.read_jsonl(build_dataset.SEED)
-    rows, summary = build_dataset.meld_examples(seed, number, None, 3, chat_log, earned, anchor, runs)
+    rows, summary = build_dataset.meld_examples(seed, number, None, 3, chat_log, earned, anchor, runs, pool=pool)
     upload = RUNS / f"w{number}" / "upload"
     shutil.rmtree(upload, ignore_errors=True)
     upload.mkdir(parents=True)
     (upload / "train.jsonl").write_text("".join(json.dumps(build_dataset.render(row), ensure_ascii=False) + "\n"
                                                 for row in rows), encoding="utf-8")
-    config = {"run": number, "base": args.base, "epochs": args.epochs, "rank": args.rank, "lr": args.lr,
-              "max_len": args.max_len, "quant": args.quant}
+    config = {"run": number, "build_id": uuid.uuid4().hex, "base": args.base, "epochs": args.epochs,
+              "rank": args.rank, "lr": args.lr, "max_len": args.max_len, "quant": args.quant}
     (upload / "run.json").write_text(json.dumps(config, indent=2) + "\n")
     record = {"run": number, "built": local_day(time.time()), "stage": "built", "examples": len(rows),
               "landed": len(earned), "voice": voice, "count_policy": COUNT_POLICY,
@@ -270,7 +272,15 @@ def cmd_upload(args) -> bool:
     (upload / "dataset-metadata.json").write_text(json.dumps(
         {"title": DATASET.format(run=number), "id": dataset, "licenses": [{"name": "other"}]}, indent=2) + "\n")
     status = kaggle("datasets", "status", dataset, check=False)
-    if status.returncode == 0 and not re.search(r"404|not found", status.stdout + status.stderr, re.I):
+    missing = re.search(r"\b404\b|not found", status.stdout + status.stderr, re.I)
+    if status.returncode and not missing:
+        raise Stop(f"Couldn't check {dataset} on Kaggle: {(status.stderr or status.stdout).strip()}")
+    if not missing:
+        with tempfile.TemporaryDirectory() as temp:
+            kaggle("datasets", "metadata", dataset, "-p", temp)
+            metadata = json.loads((Path(temp) / "dataset-metadata.json").read_text())
+        if metadata.get("info", metadata).get("isPrivate") is not True:
+            raise Stop(f"Kaggle did not confirm that {dataset} is private. Check the dataset's visibility before uploading.")
         print(f"Uploading run {number}'s data to Kaggle again (a new version of {dataset}; the old one deleted)")
         kaggle("datasets", "version", "-p", str(upload), "-m", f"run {number}", "-d")
     else:
@@ -287,6 +297,7 @@ def cmd_upload(args) -> bool:
     kernel.mkdir(exist_ok=True)
     script = re.sub(r"^RUN = \d+.*$", f"RUN = {number}", TRAIN_SCRIPT.read_text(encoding="utf-8"), count=1,
                     flags=re.MULTILINE)
+    script = script.replace('BUILD_ID = ""', f'BUILD_ID = {json.dumps(run["config"].get("build_id", ""))}', 1)
     (kernel / TRAIN_SCRIPT.name).write_text(script, encoding="utf-8")
     (kernel / "kernel-metadata.json").write_text(json.dumps(
         {"id": f"{user}/{KERNEL}", "title": KERNEL, "code_file": TRAIN_SCRIPT.name, "language": "python",
@@ -349,13 +360,19 @@ def cmd_fetch(args) -> bool:
         print(f"Kaggle's output isn't run {number}'s yet (it says run {result.get('run')}); weekly.py fetch again "
               "in a few minutes.")
         return False
+    if build_id := run.get("config", {}).get("build_id"):
+        if result.get("build_id") != build_id:
+            print(f"Kaggle is still serving output from a different build of run {number}. Try fetch again later.")
+            return False
     if result.get("error"):
         run["error"] = result["error"]
         save_state(state)
         raise Stop(f"Run {number} failed on Kaggle: {result['error']}\nIts log: {log or 'not downloaded'}. "
                    "Fix it, then weekly.py upload to try again.")
-    if not (out / str(result.get("gguf"))).is_file():
-        raise Stop(f"Run {number} says it's done, but its model file isn't in {out}. Log: {log}")
+    gguf = model_file(run, result)
+    if not gguf.is_file() or not gguf.stat().st_size or (
+            "gguf_bytes" in result and gguf.stat().st_size != result["gguf_bytes"]):
+        raise Stop(f"The downloaded model for run {number} is missing or incomplete in {out}. Try fetch again. Log: {log}")
     run.update(stage="fetched", result=result)
     save_state(state)
     print(f"Run {number}: {result.get('examples')} examples, loss {result.get('loss')}, "
@@ -381,12 +398,22 @@ def modelfile(stock_modelfile: str, gguf: Path) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+def model_file(run: dict, result: dict) -> Path:
+    name = result.get("gguf")
+    if not isinstance(name, str) or name != Path(name).name or not name.endswith(".gguf"):
+        raise Stop(f"Run {run['run']} returned an invalid model filename.")
+    path = folder(run) / "out" / name
+    if path.is_symlink():
+        raise Stop(f"Expected a downloaded model file at {path}.")
+    return path
+
+
 def cmd_install(args) -> bool:
     state = load_state()
     run = pick_run(state, "fetched", args.run)
     if not reached(run, "fetched"):
         raise Stop(f"Run {run['run']} hasn't been fetched: weekly.py fetch.")
-    gguf = folder(run) / "out" / run["result"]["gguf"]
+    gguf = model_file(run, run["result"])
     name = f"gomi-w{run['run']}"
     if not gguf.is_file():
         if reached(run, "installed"):
@@ -410,16 +437,17 @@ def cmd_install(args) -> bool:
     if not hello:
         raise Stop(f"{name} was created but didn't answer; see ollama's log. The Modelfile is {path}.")
     print(f"{name} answers: {hello!r}")
+    run.update(stage="installed", model=name)
+    run.pop("check", None)
+    save_state(state)
     if not args.keep_gguf:
         gguf.unlink()  # Ollama keeps its own copy
         print(f"Deleted the downloaded {gguf.name} (Ollama has its own copy; --keep-gguf keeps it).")
-    run.update(stage="installed", model=name)
-    save_state(state)
     return True
 
 
 def check_chats() -> list[dict]:
-    return [json.loads(line) for line in CHECK_CHATS.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [json.loads(line) for line in CHECK_CHATS.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def room_read(model: str, history: list[list[str]], vibe: list[str]) -> tuple[bool, str]:
@@ -427,7 +455,7 @@ def room_read(model: str, history: list[list[str]], vibe: list[str]) -> tuple[bo
     content = chat(model, room_messages([format_line(h, t) for h, t in history], options, vibe, history[-1][0]),
                    room_format(options), {"temperature": 0.3})
     reading = parse_room(content, options) if content else None
-    if not reading or reading.interest is None:
+    if not reading or not reading.read or reading.interest is None or reading.react is None:
         return False, f"unusable: {(content or '')[:80]!r}"
     return True, f"{reading.read!r}, interest {reading.interest}, {reading.emoji or 'no reaction'}"
 
@@ -449,7 +477,7 @@ def sees(model: str) -> bool:
 
     for name, rgb in (("red", (230, 20, 20)), ("blue", (20, 40, 230))):
         try:
-            if name not in vision_check.ask(vision_check.png(rgb), model).lower():
+            if not vision_check.matches_colour(vision_check.ask(vision_check.png(rgb), model), name):
                 return False
         except (urllib.error.URLError, OSError, ValueError):
             return False
@@ -515,8 +543,7 @@ def cmd_check(args) -> bool:
     new_sees = sees(new)
     both_fit, sizes = fit_together([args.stock, new])
     tasks_ok = tasks[new][0][0] and tasks[new][1][0]
-    run.update(stage="checked", check={"against": now, "sees": new_sees, "tasks_ok": tasks_ok, "both_fit": both_fit})
-    save_state(state)
+    run["check"] = {"against": now, "sees": new_sees, "tasks_ok": tasks_ok, "both_fit": both_fit}
 
     def cell(ok_detail):
         return ("ok: " if ok_detail[0] else "FAILED: ") + ok_detail[1]
@@ -538,6 +565,13 @@ def cmd_check(args) -> bool:
     text = "\n".join(report)
     (folder(run) / "check.md").write_text(text, encoding="utf-8")
     print(text)
+    if not all(before and after for _, before, after in replies):
+        run.update(stage="installed")
+        run.pop("check")
+        save_state(state)
+        raise Stop("The comparison is incomplete because a model did not answer. See check.md and retry weekly.py check.")
+    run.update(stage="checked")
+    save_state(state)
     print(f"This report is also in {folder(run) / 'check.md'}. If {new} sounds like her: weekly.py switch")
     return True
 
@@ -552,6 +586,8 @@ def switch_values(run: dict, args) -> dict[str, str]:
 def cmd_switch(args) -> bool:
     state = load_state()
     run = pick_run(state, "checked" if not args.force else "installed", args.run)
+    if not reached(run, "installed"):
+        raise Stop(f"Run {run['run']} isn't installed: weekly.py install.")
     if not reached(run, "checked") and not args.force:
         raise Stop(f"{run.get('model', 'Run ' + str(run['run']))} hasn't been checked: weekly.py check first "
                    "(--force switches anyway).")

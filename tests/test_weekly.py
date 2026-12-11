@@ -38,6 +38,10 @@ if a[:2] == ["config", "view"]: save(); print("- username: None"); sys.exit(0)
 if a[:2] == ["datasets", "status"]:
     if a[2] not in st["datasets"]: die("404 Client Error: Not Found")
     save(); print("ready"); sys.exit(0)
+if a[:2] == ["datasets", "metadata"]:
+    meta_file = Path(a[a.index("-p") + 1]) / "dataset-metadata.json"
+    meta_file.write_text(json.dumps({"info": {"isPrivate": not bool(os.environ.get("FAKE_PUBLIC"))}}))
+    save(); sys.exit(0)
 if a[:2] in (["datasets", "create"], ["datasets", "version"]):
     folder = Path(a[a.index("-p") + 1]); meta = json.loads((folder / "dataset-metadata.json").read_text())
     if a[1] == "version" and meta["id"] not in st["datasets"]: die("404 not found")
@@ -53,7 +57,9 @@ if a[:2] == ["kernels", "push"]:
     src = meta["dataset_sources"][0]
     if src not in st["datasets"]: die(f"no dataset {src}")
     data = Path(st["datasets"][src])
-    st["pushed"] = {"run": run, "data_run": json.loads((data / "run.json").read_text())["run"], "meta": meta,
+    config = json.loads((data / "run.json").read_text())
+    assert f'BUILD_ID = "{config["build_id"]}"' in script
+    st["pushed"] = {"run": run, "data_run": config["run"], "build_id": config["build_id"], "meta": meta,
                     "accelerator": a[a.index("--accelerator") + 1], "rows": len((data / "train.jsonl").read_text().splitlines())}
     st["status"] = ["queued", "running", os.environ.get("FAKE_KAGGLE_END", "complete")]
     save(); print("Kernel version 1 successfully pushed."); sys.exit(0)
@@ -65,11 +71,14 @@ if a[:2] == ["kernels", "status"]:
 if a[:2] == ["kernels", "output"]:
     out = Path(a[a.index("-p") + 1]); out.mkdir(parents=True, exist_ok=True)
     p = st["pushed"]; run = p["run"] - int(os.environ.get("FAKE_KAGGLE_STALE", "0"))
-    result = {"run": run, "examples": p["rows"], "loss": 1.5, "minutes": 40, "gpu": "Tesla T4"}
+    result = {"run": run, "build_id": "older" if os.environ.get("FAKE_OLD_BUILD") else p["build_id"],
+              "examples": p["rows"], "loss": 1.5, "minutes": 40, "gpu": "Tesla T4"}
     if os.environ.get("FAKE_KAGGLE_END") == "error":
         result["error"] = "pip install unsloth failed"
     else:
         result["gguf"] = f"gomi-w{run}.Q4_K_M.gguf"; (out / result["gguf"]).write_bytes(b"GGUF" * 10)
+        result["gguf_bytes"] = 41 if os.environ.get("FAKE_TRUNCATED") else 40
+        if os.environ.get("FAKE_BAD_PATH"): result["gguf"] = "../Modelfile"
     if not os.environ.get("FAKE_KAGGLE_NO_RESULT"): (out / "result.json").write_text(json.dumps(result))
     (out / "gomi-meld.log").write_text("[log]")
     save(); sys.exit(0)
@@ -105,7 +114,7 @@ PARAMETER stop "<turn|>"
 PARAMETER temperature 1
 LICENSE """Gemma terms"""
 '''
-server = {"requests": [], "fit": True, "sees": set(), "loaded": []}
+server = {"requests": [], "fit": True, "sees": set(), "loaded": [], "ambiguous": False, "empty": False}
 
 
 def colour(image_b64: str) -> str:
@@ -160,17 +169,18 @@ class Handler(BaseHTTPRequestHandler):
         if images:
             if model.startswith("gomi-w") and model not in server["sees"]:
                 return self.reply(400, {"error": "model does not support images"})
-            return self.reply(200, {"message": {"content": colour(images[0]).capitalize()}})
+            answer = "red or blue" if server["ambiguous"] else colour(images[0]).capitalize()
+            return self.reply(200, {"message": {"content": answer}})
         props = (body.get("format") or {}).get("properties", {})
         if "interest" in props:
-            content = json.dumps({"read": "kaz0 venting about the patch", "interest": 4,
+            content = json.dumps({"read": "kaz0 venting about the patch", "interest": 4, "react": 2,
                                   "emoji": props["emoji"]["enum"][0]})
         elif "recap" in props:
             content = json.dumps({"recap": "norimaki got a bakery job and sleepyfox started guitar.",
                                   "notes": [{"who": "norimaki", "note": "norimaki starts a bakery job",
                                              "quote": "new job at the bakery"}]})
         else:
-            content = f"<think>hmm</think>[{model}] says hi to {body['messages'][-1]['content'][-12:]!r}"
+            content = "" if server["empty"] else f"<think>hmm</think>[{model}] says hi to {body['messages'][-1]['content'][-12:]!r}"
         self.reply(200, {"message": {"content": content}})
 
 
@@ -237,12 +247,16 @@ assert code == 0 and "Built run 1" in out and "persona (aimed for 70%)" in out, 
 upload = repo / "finetuning" / "runs" / "w1" / "upload"
 rows = [json.loads(l) for l in (upload / "train.jsonl").read_text().splitlines()]
 assert len(rows) == 384 + 165 and all(r["messages"][-1]["role"] == "assistant" for r in rows)
-assert json.loads((upload / "run.json").read_text()) == {"run": 1, "base": "unsloth/gemma-4-E4B-it", "epochs": 1,
+config = json.loads((upload / "run.json").read_text())
+assert len(config.pop("build_id")) == 32
+assert config == {"run": 1, "base": "unsloth/gemma-4-E4B-it", "epochs": 1,
                                                           "rank": 16, "lr": 2e-4, "max_len": 2048, "quant": "Q4_K_M"}
 assert state()["runs"][0]["stage"] == "built" and state()["runs"][0]["landed"] == 10
 
 code, out = weekly("switch")
 assert code == 1 and "No run has got as far as 'checked'" in out, out
+code, out = weekly("switch", "--force", "--run", "1")
+assert code == 1 and "isn't installed" in out and "Traceback" not in out and env_now() == ENV_TEXT, out
 
 code, out = weekly("upload", *FAST)
 assert code == 0 and "tester/gomi-meld-w1" in out and "kaggle.com/code/tester/gomi-meld" in out, out
@@ -356,6 +370,8 @@ assert "ERROR: pip install unsloth failed" in out, out
 code, out = weekly("fetch", *FAST, FAKE_KAGGLE_END="error", FAKE_KAGGLE_NO_RESULT="1")
 assert code == 1 and "Run 2 failed on Kaggle without saying why" in out and "gomi-meld.log" in out, out
 assert state()["runs"][1]["stage"] == "training" and "result.json" in state()["runs"][1]["error"]
+code, out = weekly("upload", *FAST, FAKE_PUBLIC="1")
+assert code == 1 and "private" in out and ["datasets", "version"] not in [cmd[:2] for cmd in kaggle_state()["log"]], out
 code, out = weekly("upload", *FAST)
 assert code == 0 and "again" in out, out
 assert ["datasets", "version", "-p", str(repo / "finetuning" / "runs" / "w2" / "upload"), "-m", "run 2", "-d"] \
@@ -364,6 +380,12 @@ assert "error" not in state()["runs"][1]
 # --- Kaggle still has last run's output: waits for the right one
 code, out = weekly("fetch", *FAST, FAKE_KAGGLE_STALE="1")
 assert code == 0 and "isn't run 2's yet (it says run 1)" in out and state()["runs"][1]["stage"] == "training", out
+code, out = weekly("fetch", *FAST, FAKE_OLD_BUILD="1")
+assert "different build" in out and state()["runs"][1]["stage"] == "training", out
+code, out = weekly("fetch", *FAST, FAKE_TRUNCATED="1")
+assert code == 1 and "incomplete" in out and state()["runs"][1]["stage"] == "training", out
+code, out = weekly("fetch", *FAST, FAKE_BAD_PATH="1")
+assert code == 1 and "invalid model filename" in out and state()["runs"][1]["stage"] == "training", out
 code, out = weekly("fetch", *FAST)
 assert code == 0 and state()["runs"][1]["stage"] == "fetched", out
 code, out = weekly("install", "--keep-gguf")
@@ -393,6 +415,12 @@ code, out = weekly("rollback")
 assert "OLLAMA_MODEL=gomi-w3" in env_now()
 code, out = weekly("rollback")
 assert env_now() == ENV_TEXT, env_now()
+server["ambiguous"] = server["empty"] = True
+code, out = weekly("check")
+assert code == 1 and "gomi-w3 sees pictures: no" in out and "comparison is incomplete" in out
+assert "check" not in state()["runs"][-1] and state()["runs"][-1]["stage"] == "installed"
+server["ambiguous"] = server["empty"] = False
+assert weekly("check")[0] == 0
 
 # --- a redo of run 3 while she runs on it: warned, same number
 code, out = weekly("switch")

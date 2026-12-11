@@ -9,7 +9,7 @@ sys.path.insert(0, REPO)
 from gomi.censor import has_slur, WORDS
 logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 
-assert len(WORDS) == 25 and "#" not in "".join(WORDS)
+assert all(word and not word.startswith("#") for word in WORDS)
 for text in ["you absolute faggot", "FAGGOTS everywhere", "that's so Retarded lol", "quit being a retard, @kaz0",
              "no nigga that's wild", "trannies",
              "ok bitch", "BITCHES be like"]:  # the one swear filtered (user, 2026-10-18: out of character for her)

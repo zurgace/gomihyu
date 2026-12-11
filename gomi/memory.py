@@ -57,10 +57,14 @@ def nicknames_in(text: str) -> list[tuple[str, str]]:
 
 def fact_to_remember(text: str, mentioned: bool) -> str | None:
     """The fact in a "remember that ..." message aimed at Gomihyu, or None if it isn't one."""
-    body = LEADING_ADDRESS.sub("", text, count=1)
-    if not mentioned and body == text:
+    if not aimed_at_her(text, mentioned):
         return None  # neither @mentioned nor addressed by name: ordinary chat
-    trigger = TRIGGER.match(TRAILING_MENTION.sub("", body).strip())
+    body = TRAILING_MENTION.sub("", text).strip()
+    # An actual mention can trail a short fact, or the fact itself can name Gomi.
+    # Match the request first so the leading-address pattern doesn't eat it.
+    trigger = TRIGGER.match(body) if mentioned else None
+    if not trigger:
+        trigger = TRIGGER.match(LEADING_ADDRESS.sub("", body, count=1))
     if not trigger:
         return None
     fact = trigger.string[trigger.end():].strip()
@@ -98,16 +102,21 @@ class PeopleMemory:
                 return int(user_id)
         return None
 
-    def remember(self, user_id: int, display_name: str, fact: str) -> None:
-        """Store a fact for this person (once). Past max_facts, their oldest facts drop off."""
+    def remember(self, user_id: int, display_name: str, fact: str) -> bool:
+        """Store a fact once. A nonpositive cap disables new facts. Return whether it was accepted."""
+        if self.max_facts <= 0:
+            return False
         person = self._person(user_id, display_name)
         if fact.casefold() not in (known.casefold() for known in person["facts"]):
             person["facts"] = (person["facts"] + [fact])[-self.max_facts:]
         self._save()
+        return True
 
     def learn(self, user_id: int, display_name: str | None, note: str, day: str) -> bool:
         """Keep a note from her diary (once, and not if they already asked her to remember it). Past
         max_learned, their oldest notes drop off. Whether it was new."""
+        if self.max_learned <= 0:
+            return False
         person = self._person(user_id, display_name)
         known = {item["note"].casefold() for item in person.get("learned", [])} | {f.casefold() for f in person["facts"]}
         if note.casefold() in known:

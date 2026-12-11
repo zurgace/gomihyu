@@ -1,5 +1,5 @@
 """
-ARCHIVED until training on a rented GPU is set up; runs from here as is.
+Parked Discord-export experiment. The weekly fine-tune uses a separate dataset builder.
 
 Step 2 of 3: write the other side of each conversation.
 
@@ -35,9 +35,10 @@ from dotenv import load_dotenv  # noqa: E402
 from gomi.censor import has_slur  # noqa: E402
 from gomi.persona import BOT_NAME  # noqa: E402
 
-load_dotenv(HERE.parent / ".env")
+load_dotenv(HERE.parent.parent / ".env")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 MODEL = os.environ.get("OLLAMA_MODEL", "gemma4:e4b")
+NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "8192"))
 
 REPLIES = HERE / "data" / "replies.jsonl"
 OUT = HERE / "data" / "examples.jsonl"
@@ -69,7 +70,7 @@ def copies(context: str, reply: str) -> bool:
 
 def ask(model: str, reply: str) -> list[str]:
     body = {"model": model, "stream": False, "think": False, "format": FORMAT,
-            "options": {"temperature": 0.9, "num_predict": 200},
+            "options": {"temperature": 0.9, "num_predict": 200, "num_ctx": NUM_CTX},
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"The message:\n{reply}"}]}
     request = urllib.request.Request(OLLAMA_URL, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=120) as resp:
@@ -77,6 +78,8 @@ def ask(model: str, reply: str) -> list[str]:
     try:
         messages = json.loads(content).get("messages", [])
     except (json.JSONDecodeError, AttributeError):
+        return []
+    if not isinstance(messages, list) or not 1 <= len(messages) <= 3:
         return []
     return [text.strip()[:300] for text in messages if isinstance(text, str) and text.strip()]
 
@@ -90,7 +93,8 @@ def problem(context: list[str], reply: str) -> str | None:
 def read_replies(path: Path) -> set[str]:
     if not path.exists():
         return set()
-    return {json.loads(line)["reply"] for line in path.read_text(encoding="utf-8").splitlines() if line.strip()}
+    with path.open(encoding="utf-8") as records:
+        return {json.loads(line)["reply"] for line in records if line.strip()}
 
 
 def example(reply: str, context: list[str]) -> dict:
@@ -108,7 +112,8 @@ def main():
     parser.add_argument("--model", default=MODEL, help=f"Ollama model that writes the context (default {MODEL})")
     args = parser.parse_args()
 
-    replies = [json.loads(line)["reply"] for line in REPLIES.read_text(encoding="utf-8").splitlines() if line.strip()]
+    with REPLIES.open(encoding="utf-8") as records:
+        replies = [json.loads(line)["reply"] for line in records if line.strip()]
     random.Random(0).shuffle(replies)
     done, skip = read_replies(OUT), read_replies(REJECTED)
     todo = [reply for reply in replies[:args.limit] if reply not in done and reply not in skip]

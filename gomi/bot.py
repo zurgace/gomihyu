@@ -27,9 +27,13 @@ import asyncio
 import contextlib
 import logging
 import signal
+import sys
+import threading
 from collections import defaultdict, deque
 from datetime import datetime
+from itertools import groupby
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import aiohttp
 import discord
@@ -43,8 +47,8 @@ from .commands import (ALL, FOREVER, delete_request, gg_request, goodnight_reque
 from .diary import Diary, chunks, diary_posts, digest_format, digest_messages, parse_digest, render_line
 from .meld import VIBE_FORMAT, landed_replies, parse_vibe, pick_examples, vibe_messages
 from .emojis import CUSTOM, LOOKING, SAD_NEWS, SLUR_STANDIN, UNICODE
-from .melee import (TAUNT_WINDOW_SECONDS, default_outbox, load_channel, read_outbox, save_channel, session_facts,
-                   session_ready, stale)
+from .melee import (TAUNT_WINDOW_SECONDS, default_outbox, handshake_file, load_channel, read_outbox, save_channel,
+                   session_facts, session_ready, stale, write_handshake)
 from .memory import PeopleMemory, aimed_at_her, fact_to_remember, nicknames_in
 from .persona import (BOT_NAME, BOT_NICKNAME, build_goodnight_messages, build_messages, build_session_messages, format_line,
                      made_up_names, example_targets)
@@ -54,7 +58,8 @@ from .shape import (LINE_SENTENCES, MAX_SENTENCES, SENTENCE_END, WHOLE, at_most,
 from . import vision
 from .vision import clean_description, describe_messages, embed_label, jpeg_b64, label, sources
 
-load_dotenv()
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
 
 DISCORD_TOKEN = os.environ["DISCORD_BOT_TOKEN"]
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
@@ -96,10 +101,9 @@ OLLAMA_NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "8192"))
 # replies aren't capped at MAX_REPLY_TOKENS (the thinking counts against it), but shape.py still holds
 # them to their size. The console shows the start of each thought.
 OLLAMA_THINK = os.environ.get("OLLAMA_THINK", "false").strip().lower() in ("1", "true", "yes", "on")
-# Whether the model thinks even when told not to (some do), seen in a response. Nothing is capped then.
-model_thinks = False
+# Some models think even when told not to. Only their calls need the cap lifted.
+always_thinking_models = set()
 # Her files are in data/ (gitignored) by default; relative paths are from the repo root.
-ROOT = Path(__file__).resolve().parent.parent
 # Facts people ask her to remember. Survives restarts.
 PEOPLE_FILE = ROOT / os.environ.get("PEOPLE_FILE", "data/people.json")
 MAX_FACTS_PER_PERSON = int(os.environ.get("MAX_FACTS_PER_PERSON", "20"))
@@ -236,7 +240,10 @@ started = time.time()
 
 def seed_chats(path: Path) -> list[dict]:
     """The fine-tuning seed's made-up chats."""
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path.exists() else []
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as rows:
+        return [json.loads(line) for line in rows if line.strip()]
 
 
 def load_examples(path: Path) -> list[dict]:
@@ -268,7 +275,7 @@ def load_earned(path: Path) -> list[dict]:
     """Load earned rows only when raw addressing, source targets and reply shape remain representable.
     Saved files stay intact; legacy or clipped examples cannot silently acquire a different target."""
     earned = []
-    for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+    for line in path.read_text(encoding="utf-8").split("\n") if path.exists() else []:
         try:
             example = json.loads(line)
         except json.JSONDecodeError:
@@ -385,7 +392,8 @@ def strangers(channel_id: int, reply: str) -> list[str]:
     own = format_line(BOT_NAME, "")
     log_text = "\n".join(line for line in history[channel_id] if not line.startswith(own))
     found = [m[1] for m in MADE_UP.finditer(reply)] if MADE_UP else []
-    found += [m[0] for m in HANDLE.finditer(reply) if m[1].lower() not in {name.lower() for name in found}]
+    made_up = {name.lower() for name in found}
+    found += [m[0] for m in HANDLE.finditer(reply) if m[1].lower() not in made_up]
 
     def real(name: str) -> bool:
         return (name.lower() in (BOT_NAME.lower(), BOT_NICKNAME.lower()) or person(name) is not None
@@ -439,15 +447,15 @@ def repeats_itself(channel_id: int, reply: str) -> bool:
             or any(runs & word_runs(example["reply"]) for example in examples + earned))
 
 
-def cap(tokens: int, thinking: bool = False) -> dict:
+def cap(tokens: int, thinking: bool = False, model: str | None = None) -> dict:
     """A call's num_predict, unless its answer comes after thinking, which would count against it."""
-    return {} if thinking or model_thinks else {"num_predict": tokens}
+    return {} if thinking or (model or MODEL_NAME) in always_thinking_models else {"num_predict": tokens}
 
 
 async def ollama_chat(payload: dict) -> dict | None:
     """One non-streaming call to Ollama's chat API: the response, or None with the reason logged. The model
     only thinks if the payload says "think": True."""
-    global model_thinks
+    model = payload.get("model", MODEL_NAME)
     start = time.monotonic()
     thinking = payload.get("think", False)
     try:
@@ -474,11 +482,10 @@ async def ollama_chat(payload: dict) -> dict | None:
         thought = " ".join(thought.split())
         log.info(f"She thought ({len(thought.split())} words, {time.monotonic() - start:.1f}s for all): "
                  f"{thought[:600]!r}" + ("..." if len(thought) > 600 else ""))
-    elif thought and not model_thinks:
-        model_thinks = True
-        log.warning(f"{payload.get('model', MODEL_NAME)} thinks before answering even when told not to, so "
-                    f"answers take longer. They're no longer capped (MAX_REPLY_TOKENS, {MAX_REPLY_TOKENS}), since "
-                    "the thinking counts against the cap.")
+    elif thought and model not in always_thinking_models:
+        always_thinking_models.add(model)
+        log.warning(f"{model} thinks even when told not to. Its subsequent calls are uncapped because "
+                    "thinking counts against the token limit.")
     return data
 
 
@@ -611,9 +618,7 @@ async def send_reply(channel: discord.abc.Messageable, channel_id: int, reply: s
     lines.append(line)
     lines.extend(reversed(newer))
     if sent:
-        posted[sent.id] = (channel_id, line)
-        if len(posted) > 1000:
-            del posted[next(iter(posted))]
+        track_post(sent.id, channel_id, line)
         if getattr(channel, "guild", None):
             try:
                 chat_log.add(channel_id, channel_label(channel), sent.id, client.user.id, BOT_NAME, reply, about=about,
@@ -621,6 +626,12 @@ async def send_reply(channel: discord.abc.Messageable, channel_id: int, reply: s
             except OSError:
                 log.exception("Reply was delivered but could not be saved; it will not be resent")
     return True
+
+
+def track_post(message_id: int, channel_id: int, line: str) -> None:
+    posted[message_id] = (channel_id, line)
+    if len(posted) > 1000:
+        del posted[next(iter(posted))]
 
 
 def retire_requests(channel: discord.abc.Messageable, channel_id: int, requests: list[tuple], reason: str | None) -> None:
@@ -673,8 +684,8 @@ async def reply_to(channel: discord.abc.Messageable, channel_id: int, for_her: b
 
     if requests and {n for n, _, _ in requests}.isdisjoint(n for n, _, _ in unanswered[channel_id]):
         return  # a mute cancelled this batch, even if she was unmuted before generation finished
-    if reply and muted(channel_id):
-        log.info("Muted while writing a reply; not sending it")
+    if reply and (muted(channel_id) or (chiming and quiet(channel_id))):
+        log.info("Channel silenced while writing a reply; discarding the draft")
         reply = None
     reason = "generation"
     if reply:
@@ -762,8 +773,8 @@ def find_person(who: str, message: discord.Message) -> int | None:
 async def take_notes(message: discord.Message, text: str, mentioned: bool) -> None:
     """Store what a message aimed at her explicitly asks her to remember: facts and nicknames."""
     noted = False
-    if fact := fact_to_remember(text, mentioned):
-        memory.remember(message.author.id, message.author.display_name, fact)
+    fact = fact_to_remember(text, mentioned)
+    if fact and memory.remember(message.author.id, message.author.display_name, fact):
         log.info(f"Remembered for {message.author.name}: {fact!r}")
         noted = True
     if aimed_at_her(text, mentioned):
@@ -807,10 +818,10 @@ async def delete_posts(message: discord.Message, count: int) -> None:
         gone.add(post.id)
         if entry := posted.pop(post.id, None):
             channel_id, line = entry
-            try:
-                history[channel_id].remove(line)
-            except ValueError:
-                pass  # already scrolled out of her log
+            for index, old in enumerate(history[channel_id]):
+                if old is line:  # two messages may say exactly the same thing
+                    del history[channel_id][index]
+                    break
     if gone:
         chat_log.forget(message.channel.id, gone)
     log.info(f"Deleted {deleted} of her posts, as {message.author.name} asked")
@@ -843,15 +854,14 @@ async def chimes_in(channel_id: int) -> bool:
         return True
     newest = str(latest)
     reading, emoji, name = await read_room(message)
-    if latest_post.get(channel_id) is not latest:
+    if latest_post.get(channel_id) is not latest or quiet(channel_id) or muted(channel_id):
         log.info("Chat moved on while reading the room; reconsidering the latest post")
         return False
     if reading is None or reading.interest is None:
         log.warning(f"Couldn't tell whether to chime in on {newest[:80]!r}, staying quiet")
         return False
     chiming = reading.interest >= CHIME_IN_THRESHOLD
-    # not muted: a mute can arrive while she reads
-    reacting = emoji and (REACT_WHEN_REPLYING if chiming else REACT_TO_CHAT) and not muted(channel_id)
+    reacting = emoji and (REACT_WHEN_REPLYING if chiming else REACT_TO_CHAT)
     log.info(f"Interest {reading.interest}/10 (chimes in at {CHIME_IN_THRESHOLD}) in {newest[:80]!r}: "
              + ("chiming in" if chiming else "staying quiet") + (f", reacting {name}" if reacting else ""))
     if reacting:
@@ -870,27 +880,34 @@ async def look_at(message: discord.Message) -> tuple[discord.Message, dict]:
             log.info(f"Couldn't fetch the link preview for {message.author.name}'s post: {e}")
     seen = {}
     for key, url, what, _ in sources(message)[:VISION_MAX_IMAGES]:
-        remembered = url.split("?", 1)[0]
+        parts = urlsplit(url)
+        ignored = {"width", "height"} if key[0] == "embed" else set()
+        if parts.hostname in {"cdn.discordapp.com", "media.discordapp.net"} and parts.path.startswith("/attachments/"):
+            ignored.update(("ex", "is", "hm"))  # expiring signatures on the same Discord attachment
+        query = "&".join(param for param in parts.query.split("&") if param.partition("=")[0] not in ignored)
+        remembered = (avatar_key, parts._replace(query=query, fragment="").geturl())
         if remembered in seen_before:
             seen[key] = seen_before[remembered]
             continue
         raw = await download(url)
         if raw and avatar_prints and vision.same_picture(vision.fingerprint(raw), avatar_prints):
-            seen[key] = seen_before[remembered] = vision.avatar_label(avatar_description)
+            description = vision.avatar_label(avatar_description)
             log.info(f"Saw her own avatar in {message.author.name}'s post")
+        elif raw and (image := jpeg_b64(raw)):
+            start = time.monotonic()
+            data = await ollama_chat({"model": VISION_MODEL, "messages": describe_messages(what, image),
+                                      "options": {"temperature": 0.2} | cap(80, model=VISION_MODEL)})
+            description = clean_description(strip_thinking(data.get("message", {}).get("content", ""))) if data else None
+            if description:
+                log.info(f"Saw {what} from {message.author.name}: {description!r} ({time.monotonic() - start:.1f}s)")
+        else:
             continue
-        image = jpeg_b64(raw) if raw else None
-        if not image:
-            continue
-        start = time.monotonic()
-        data = await ollama_chat({"model": VISION_MODEL, "messages": describe_messages(what, image),
-                                  "options": {"temperature": 0.2} | cap(80)})
-        description = clean_description(strip_thinking(data.get("message", {}).get("content", ""))) if data else None
         if description:
-            seen[key] = seen_before[remembered] = description
+            seen[key] = description
+        if description and avatar_key == remembered[0]:
+            seen_before[remembered] = description
             if len(seen_before) > 500:
                 del seen_before[next(iter(seen_before))]
-            log.info(f"Saw {what} from {message.author.name}: {description!r} ({time.monotonic() - start:.1f}s)")
     return message, seen
 
 
@@ -906,13 +923,17 @@ async def learn_avatar() -> None:
     except discord.DiscordException as e:
         log.warning(f"Couldn't download her avatar, so she won't know it when it's posted: {e}")
         return
-    avatar_key, avatar_prints = asset.key, vision.avatar_prints(data)
+    prints = vision.avatar_prints(data)
+    description = AVATAR_DESCRIPTION
     if not AVATAR_DESCRIPTION and VISION and (image := jpeg_b64(data)):
         answer = await ollama_chat({"model": VISION_MODEL,
                                     "messages": describe_messages("Discord profile picture", image),
-                                    "options": {"temperature": 0.2} | cap(80)})
+                                    "options": {"temperature": 0.2} | cap(80, model=VISION_MODEL)})
         content = answer.get("message", {}).get("content", "") if answer else ""
-        avatar_description = clean_description(strip_thinking(content)) or avatar_description
+        description = clean_description(strip_thinking(content)) or ""
+    if getattr(client.user.avatar, "key", None) != asset.key:
+        return  # a newer avatar was selected while the model was working
+    avatar_key, avatar_prints, avatar_description = asset.key, prints, description
     log.info(f"Her avatar: {avatar_description or '(not described: set AVATAR_DESCRIPTION)'}")
 
 
@@ -952,11 +973,17 @@ async def on_ready():
     try:
         app = await client.application_info()
     except discord.HTTPException as e:
-        log.warning(f"Couldn't look up the bot's owner ({e}); only OWNER_USER_IDS can make her delete posts")
+        owner_ids.clear()
+        owner_ids.update(OWNER_USER_IDS)
+        app_owner = None
+        log.warning(f"Couldn't look up the bot's owner ({e}); only OWNER_USER_IDS can give owner commands")
         return
     owners = app.team.members if app.team else [app.owner]
+    owner_ids.clear()
+    owner_ids.update(OWNER_USER_IDS)
     owner_ids.update(owner.id for owner in owners)
-    app_owner = (owners[0].id, owners[0].name)
+    owner = app.team.owner if app.team else app.owner
+    app_owner = (owner.id, owner.name) if owner else None
     for owner in owners:
         handles.setdefault(owner.name.lower(), owner.id)
     log.info(f"Owner commands (deleting her posts) accepted from: {', '.join(owner.name for owner in owners)}"
@@ -1019,7 +1046,7 @@ async def on_message(message: discord.Message):
     # The owner's "gg" (to her, or in her Melee channel) while she holds matches: the session is over,
     # she posts about it now. With nothing held it's just chat.
     global melee_gg
-    if (message.author.id in owner_ids and gg_request(text) and (for_her or channel_id == melee_channel())
+    if (message.author.id in owner_ids and gg_request(typed) and (for_her or channel_id == melee_channel())
             and melee_held()):
         melee_gg = True
         log.info(f"{message.author.name} said gg: posting about the Melee session")
@@ -1029,25 +1056,26 @@ async def on_message(message: discord.Message):
     # An owner telling her to delete her posts or be quiet overrides the persona: done in code,
     # never shown to the model or kept in her chat log.
     if message.author.id in owner_ids and for_her:
-        if goodnight_request(text):
+        command = URL.sub(" ", typed)  # link paths and preview titles are never instructions
+        if goodnight_request(command):
             await go_to_bed(message)
             return
         where = f"#{message.channel.name}" if getattr(message.channel, "name", None) else f"channel {channel_id}"
-        if count := delete_request(text):
+        if count := delete_request(command):
             await delete_posts(message, count)
             return
-        if unmute_request(text):
+        if unmute_request(command):
             muted_until.pop(channel_id, None)
             quiet_until.pop(channel_id, None)
             log.info(f"Unmuted in {where} by {message.author.name}")
             await react(message, UNMUTED_EMOJI)
             return
-        if melee_here_request(text):
+        if melee_here_request(command):
             save_channel(MELEE_CHANNEL_FILE, channel_id)
             log.info(f"Melee posts go to {where} now, set by {message.author.name}")
             await react(message, MELEE_EMOJI)
             return
-        if melee_stop_request(text):
+        if melee_stop_request(command):
             save_channel(MELEE_CHANNEL_FILE, None)
             log.info(f"No more Melee posts, by {message.author.name}")
             await react(message, NO_MELEE_EMOJI)
@@ -1055,7 +1083,7 @@ async def on_message(message: discord.Message):
         # The newest of a mute and quiet mode wins.
         for request, until, other, what, emoji in [(mute_request, muted_until, quiet_until, "Muted", MUTED_EMOJI),
                                                    (quiet_request, quiet_until, muted_until, "Quiet mode", QUIET_EMOJI)]:
-            if (minutes := request(text, MUTE_MINUTES)) is not None:
+            if (minutes := request(command, MUTE_MINUTES)) is not None:
                 until[channel_id] = time.monotonic() + minutes * 60
                 other.pop(channel_id, None)
                 if what == "Muted":
@@ -1107,7 +1135,7 @@ async def on_message(message: discord.Message):
             pending_vision[channel_id].discard(ready)
             if not ready.done():
                 ready.set_result(None)
-    await take_notes(message, typed, mentioned)  # not what's written in a picture
+    await take_notes(message, typed, mentioned or replying_to_her(message))
 
     # Muted here: she keeps following the chat but says nothing and reacts to nothing, except a 🤐
     # for anyone talking to her.
@@ -1117,19 +1145,19 @@ async def on_message(message: discord.Message):
         return
 
     # Sad news gets a sad cat on top of her reply (it never counts as a post that doesn't need words).
-    if sad_news(text) and message.guild:
+    if sad_news(typed) and message.guild:
         if cat := next((e for e in message.guild.emojis if e.name.lower() == SAD_NEWS.lower()), None):
             await react(message, cat)
 
     # Posts that don't need words (images, emoji-only, "lol") get a reaction as her whole response.
     # A reaction isn't a message, so it stays out of the chat history.
-    if not for_her and reacts_instead(text, REACT_ONLY_MAX_WORDS):
+    if not for_her and reacts_instead(typed, REACT_ONLY_MAX_WORDS):
         if media_only(text) and not sees:  # she couldn't see it, so she doesn't pretend to judge it
             if emoji := looking(message):
                 await react(message, emoji)
         else:
             _, emoji, name = await read_room(message, text)
-            if emoji:
+            if emoji and not muted(channel_id):
                 await react_picked(message, emoji, name)
         return
 
@@ -1141,7 +1169,8 @@ async def on_message(message: discord.Message):
     if needs_reply and not any(n == number for n, _, _ in unanswered.get(channel_id, [])):
         return  # another reply already covered this request while its pictures were being described
 
-    await take_turn(message.channel, channel_id, for_her, addressed)
+    if addressed or latest_post[channel_id].message is message:
+        await take_turn(message.channel, channel_id, for_her, addressed)
 
 
 async def take_turn(channel: discord.abc.Messageable, channel_id: int, for_her: bool, addressed: bool) -> None:
@@ -1337,7 +1366,7 @@ async def watch_melee() -> None:
 
 
 melee_watcher = None
-# a picture's address (without its query) -> what she saw in it, so the same GIF isn't looked at twice
+# (current avatar, picture URL) -> description, including whether the picture is her current avatar
 seen_before = {}
 # Her own avatar (learn_avatar): which one it is, its fingerprints, and what it looks like
 avatar_key, avatar_prints, avatar_description = None, set(), AVATAR_DESCRIPTION
@@ -1363,12 +1392,14 @@ async def write_diary(why: str, before: float | None = None) -> None:
             if waiting := list(pending_vision[channel_id]):
                 await asyncio.gather(*(asyncio.shield(ready) for ready in waiting))
             since = diary.read_up_to(channel_id)
-            entries = chat_log.read(channel_id, after=since, before=before)
+            events = chat_log.read(channel_id, after=since, before=before, reactions=True)
+            entries = [e for e in events if e.get("kind", "message") == "message"]
             if not entries:
                 continue
-            keep_landed(chat_log.read(channel_id, after=since, before=before, reactions=True))
+            keep_landed(events)
             said += [e for e in entries if e["author"] != BOT_NAME and not e.get("bot")]
-            parts = chunks(entries, DIARY_PART_CHARS)
+            parts = [part for _, day_entries in groupby(entries, key=lambda e: local_day(e["time"]))
+                     for part in chunks(list(day_entries), DIARY_PART_CHARS)]
             where = entries[-1].get("channel") or f"channel {channel_id}"
             log.info(f"Writing her diary ({why}): {where}, {len(entries)} messages"
                      + (f" in {len(parts)} parts" if len(parts) > 1 else ""))
@@ -1411,7 +1442,7 @@ async def update_vibe(said: list[dict]) -> None:
         return
     data = await ollama_chat({"model": TASK_MODEL, "messages": vibe_messages(diary.vibe(), lines),
                               "format": VIBE_FORMAT,
-                              "options": {"temperature": 0.3} | cap(400)})
+                              "options": {"temperature": 0.3} | cap(400, model=TASK_MODEL)})
     if data is None:
         log.warning("Couldn't update her note on how the server talks; next time")
         return
@@ -1428,8 +1459,9 @@ async def diary_entry(channel_id: int, part: list[dict]) -> bool:
     ids = {entry["author"]: entry.get("author_id") for entry in part
            if entry["author"] != BOT_NAME and not entry.get("bot")}
     day, where = local_day(part[0]["time"]), part[-1].get("channel") or f"channel {channel_id}"
-    if sum(entry["author"] != BOT_NAME for entry in part) >= 2:
-        options = {"temperature": 0.3} | cap(700)
+    recap = None
+    if sum(entry["author"] != BOT_NAME and not entry.get("bot") for entry in part) >= 2:
+        options = {"temperature": 0.3} | cap(700, model=TASK_MODEL)
         lines = [render_line(e) for e in part]
         data = await ollama_chat({"model": TASK_MODEL, "messages": digest_messages(where, day, lines),
                                   "format": digest_format(sorted(ids)), "options": options})
@@ -1441,13 +1473,14 @@ async def diary_entry(channel_id: int, part: list[dict]) -> bool:
                         f"Raw: {json.dumps(data)[:300]}")
         else:
             recap, notes = digest
-            if recap:
-                diary.add_recap(channel_id, where, day, recap)
             new = [f"{who}: {note}" for who, note in notes
                    if ids.get(who) and memory.learn(ids[who], display_names.get(ids[who]), note, day)]
             log.info(f"Diary for {where}, {day}: {recap or '(no recap)'}"
                      + (f" | Noted: {'; '.join(new)}" if new else ""))
-    diary.mark_read(channel_id, part[-1]["time"])
+    if recap:
+        diary.add_recap(channel_id, where, day, recap, up_to=part[-1]["time"])
+    else:
+        diary.mark_read(channel_id, part[-1]["time"])
     return True
 
 
@@ -1514,9 +1547,12 @@ def reload_history() -> None:
         for entry in reversed(everything):  # newest first: a handle is whoever had it last
             if entry["author"] != BOT_NAME and not entry.get("bot") and entry.get("author_id"):
                 handles.setdefault(entry["author"].lower(), entry["author_id"])
-        entries = [entry for entry in everything if entry["time"] > since][-HISTORY_LENGTH:]
+        entries = [entry for entry in everything if entry["time"] > since][-HISTORY_LENGTH:] if HISTORY_LENGTH else []
         for entry in entries:
-            history[channel_id].append(format_line(entry["author"], entry.get("context", entry["text"])))
+            line = format_line(entry["author"], entry.get("context", entry["text"]))
+            history[channel_id].append(line)
+            if entry["author"] == BOT_NAME and entry.get("id") is not None:
+                track_post(entry["id"], channel_id, line)
         if entries:
             log.info(f"Picked up {len(entries)} messages of chat in {entries[-1].get('channel') or channel_id}")
 
@@ -1533,6 +1569,15 @@ async def main() -> None:
             asyncio.get_running_loop().add_signal_handler(sig, task.cancel)
         except (NotImplementedError, AttributeError, ValueError):
             pass  # not on this platform
+    if os.environ.get("GOMI_STOP_ON_EOF") == "1":
+        # Windows has no SIGTERM to catch: there tray.py stops her by closing her stdin (Dec 11).
+        loop = asyncio.get_running_loop()
+        threading.Thread(target=lambda: (sys.stdin.read(), loop.call_soon_threadsafe(task.cancel)), daemon=True).start()
+    try:
+        write_handshake(handshake_file(), {"ollama_url": OLLAMA_URL, "model": MODEL_NAME, "num_ctx": OLLAMA_NUM_CTX,
+                                           "outbox": str(MELEE_OUTBOX)})
+    except OSError as e:
+        log.warning(f"Couldn't leave her settings for AI-Melee in {handshake_file()} ({e})")
     try:
         async with client:
             await client.start(DISCORD_TOKEN)

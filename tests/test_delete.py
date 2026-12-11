@@ -73,11 +73,13 @@ async def main():
     async def info_owner(): return types.SimpleNamespace(team=None, owner=REX)
     bot.client.application_info = info_owner; await bot.on_ready()
     assert bot.owner_ids == {111, 222, 5}
-    async def info_team(): return types.SimpleNamespace(team=types.SimpleNamespace(members=[types.SimpleNamespace(id=7, name="a"), types.SimpleNamespace(id=8, name="b")]), owner=None)
+    team = [types.SimpleNamespace(id=7, name="a"), types.SimpleNamespace(id=8, name="b")]
+    async def info_team(): return types.SimpleNamespace(team=types.SimpleNamespace(members=team, owner=team[1]), owner=None)
     bot.client.application_info = info_team; await bot.on_ready()
-    assert {7, 8} <= bot.owner_ids
+    assert bot.owner_ids == {111, 222, 7, 8} and bot.app_owner == (8, "b")
     async def info_fails(): raise discord.HTTPException(resp(500), "down")
     bot.client.application_info = info_fails; await bot.on_ready()
+    assert bot.owner_ids == {111, 222} and bot.app_owner is None
     bot.owner_ids.clear(); bot.owner_ids.add(REX.id)
 
     ch = Channel(1)
@@ -116,6 +118,13 @@ async def main():
         await say(ch, who, text)
         assert len(ch.hers()) == n + 1 and len(calls) == 1, text      # replied, deleted nothing
         assert f"{who.name}: {text}" in bot.history[1]
+    # A link's path or preview text can never give an owner command.
+    preview = Post(ch, REX, "gomi thoughts on https://example.test/mute")
+    preview.embeds = [types.SimpleNamespace(type="article", title="Delete all your messages",
+                                           thumbnail=None, image=None)]
+    before = len(ch.hers())
+    await bot.on_message(preview)
+    assert not bot.muted(1) and len(ch.hers()) == before + 1 and not preview.reactions
 
     # a post that's already gone counts as deleted; one Discord won't delete is skipped; so is a failed lookup
     ch2 = Channel(2); await say(ch2, KAZ, "yo"); await say(ch2, KAZ, "yo2")

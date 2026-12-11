@@ -18,10 +18,11 @@ import json
 import os
 import re
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 from .censor import has_slur
-from .chatlog import local_day, raw_author_text
+from .chatlog import raw_author_text
 from .persona import BOT_NAME, BOT_NICKNAME, format_line
 
 MAX_NOTE_LENGTH = 200
@@ -138,14 +139,16 @@ def parse_digest(content: str, people: list[str], said: list[dict]) -> tuple[str
     for item in notes if isinstance(notes, list) else []:
         if not isinstance(item, dict):
             continue
-        who = handles.get(str(item.get("who", "")).casefold())
-        note = " ".join(str(item.get("note", "")).split())
-        quote = _plain(str(item.get("quote", "")))
-        if (not who or not note or len(note) > MAX_NOTE_LENGTH or has_slur(note) or note.casefold() in seen
+        if not all(isinstance(item.get(key), str) for key in ("who", "note", "quote")):
+            continue
+        who = handles.get(item["who"].casefold())
+        note = " ".join(item["note"].split())
+        quote = _plain(item["quote"])
+        if (not who or not note or len(note) > MAX_NOTE_LENGTH or has_slur(note) or (who, note.casefold()) in seen
                 or len(quote.split()) < 2
                 or not any(f" {quote} " in words for words in log_words.get(who.casefold(), []))):
             continue
-        seen.add(note.casefold())
+        seen.add((who, note.casefold()))
         kept.append((who, note))
     return recap, kept
 
@@ -172,9 +175,11 @@ class Diary:
         self.data["read_up_to"][str(channel_id)] = up_to
         self._save()
 
-    def add_recap(self, channel_id: int, channel: str, day: str, text: str) -> None:
+    def add_recap(self, channel_id: int, channel: str, day: str, text: str, up_to: float | None = None) -> None:
         self.data["recaps"].append({"day": day, "channel_id": channel_id, "channel": channel, "text": text,
                                     "to_post": True})
+        if up_to is not None:
+            self.data["read_up_to"][str(channel_id)] = up_to
         self._save()
 
     def to_post(self) -> list[dict]:
@@ -192,9 +197,10 @@ class Diary:
         if days <= 0:
             return []
         now = time.time() if now is None else now
-        since = local_day(now - (days - 1) * 86400)
+        today = date.fromtimestamp(now)
+        since = (today - timedelta(days=days - 1)).isoformat()
         return [f"{day_label(r['day'])}: {r['text']}" for r in self.data["recaps"]
-                if r.get("channel_id") == channel_id and r.get("day", "") >= since]
+                if r.get("channel_id") == channel_id and since <= r.get("day", "") <= today.isoformat()]
 
     def vibe(self) -> list[str]:
         return list(self.data["vibe"].get("notes", []))

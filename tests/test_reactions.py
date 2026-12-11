@@ -21,6 +21,7 @@ R = chime.parse_room
 assert R('{"read": "  rex  shows his cat ", "interest": 3, "react": 9, "emoji": "🥺"}', opts) == ("rex shows his cat", 3, 9, "🥺")
 assert R('{"interest": 3, "react": 14}', opts).react == 10 and R('{"react": "high"}', opts).react is None
 assert R('{"react": 7.6, "emoji": "🥺"}', opts)[2:] == (8, "🥺") and R('{"react": true}', opts).react is None
+assert R('{"interest": NaN, "react": 1e999}', opts) == ("", None, None, None)
 assert R('{"read": "x", "interest": 3, "emoji": "none"}', opts).emoji is None
 assert R('{"read": "x", "interest": 3, "emoji": "👑"}', opts).emoji is None          # not an option now
 assert R('{"emoji": "kekpoint"}', opts) == ("", None, None, "kekpoint") and R("kekpoint", opts) == ("", None, None, "kekpoint")
@@ -177,6 +178,9 @@ async def main():
     room["answer"] = mute_while_reading
     post = await say(ch3, KAZ, "no seriously 10-0")
     assert post.reactions == [] and ch3.sent == ["a reply"] * 3
+    bot.muted_until.clear()
+    post = await say(ch3, KAZ, "wow")
+    assert post.reactions == [] and bot.muted(3)
     bot.muted_until.clear()
     room["answer"] = answer("x", 4, "🔥", react=10)
     post = await say(ch3, KAZ, "no seriously 10-0 again"); assert post.reactions == ["🔥"]  # not chiming in: reacts

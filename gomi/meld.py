@@ -17,6 +17,7 @@ import json
 import math
 import random
 import re
+from collections import defaultdict
 
 from .censor import has_slur
 from .chatlog import raw_author_text
@@ -52,17 +53,17 @@ def _history(entries: list[dict], i: int) -> list[list[str]]:
             for e in entries[max(0, i - CONTEXT_LINES):i] if e["time"] >= start]
 
 
-def _provenance(entries: list[dict], i: int) -> dict | None:
+def _provenance(entries: list[dict], i: int, bot_posts: set[int]) -> dict | None:
     """Keep raw addressing and the actual answer targets alongside display-only history."""
     post = entries[i]
     before = [e for e in entries[max(0, i - CONTEXT_LINES):i]
               if e["time"] >= post["time"] - CONTEXT_SECONDS]
-    known = {e.get("id"): e for e in entries[:i] if e.get("id") is not None}
     meta = []
     for entry in before:
         raw = raw_author_text(entry)
-        target = known.get(entry.get("reply_to"), {})
-        addressed = entry.get("addressed", bool(raw and names_her(raw)) or target.get("author") == BOT_NAME)
+        addressed = entry.get("addressed")
+        if addressed is None:
+            addressed = bool(raw and names_her(raw)) or entry.get("reply_to") in bot_posts
         meta.append({"id": entry.get("id"), "text": raw, "addressed": bool(addressed),
                      "bot": bool(entry.get("bot") or entry["author"] == BOT_NAME)})
     targets = post.get("answered_requests")
@@ -84,8 +85,14 @@ def _provenance(entries: list[dict], i: int) -> dict | None:
 
 def landed_replies(entries: list[dict]) -> list[dict]:
     """Her chat replies in a channel's log (reactions included) that landed, as example chats:
-    {"id", "day", "history": [[handle, text], ...], "reply", "signal", "real": True}."""
+    {"id", "time", "history": [[handle, text], ...], "reply", "signal", "real": True}."""
     messages = [e for e in entries if e.get("kind", "message") == "message"]
+    bot_posts = {e["id"] for e in messages if e["author"] == BOT_NAME and e.get("id") is not None}
+    replies = defaultdict(list)
+    for i, e in enumerate(messages):
+        if (e.get("reply_to") in bot_posts and e["author"] != BOT_NAME and not e.get("bot")
+                and (raw := raw_author_text(e)) is not None and raw.strip()):
+            replies[e["reply_to"]].append((i, e))
     reacted = {e.get("to"): e["text"] for e in entries
                if e.get("kind") == "reaction" and e.get("author") != BOT_NAME and not e.get("bot")
                and re.sub(r"<a?:(\w+):\d+>", r"\1", e["text"]).strip(":\ufe0f") in POSITIVE_REACTIONS}
@@ -95,27 +102,26 @@ def landed_replies(entries: list[dict]) -> list[dict]:
             continue
         reply = post["text"].strip()
         history = _history(messages, i)
-        provenance = _provenance(messages, i)
+        provenance = _provenance(messages, i, bot_posts)
         if (len(reply.split()) < 2 or has_slur(reply) or re.fullmatch(r":\w+:", reply)
                 or not any(author != BOT_NAME for author, _ in history) or provenance is None):
             continue
         after = []  # what people said next, up to her next post
-        for e in messages[i + 1:]:
+        for j in range(i + 1, len(messages)):
+            e = messages[j]
             if e["author"] == BOT_NAME or e["time"] - post["time"] > LANDED_WITHIN_SECONDS or len(after) == 3:
                 break
             if not e.get("bot") and (raw := raw_author_text(e)) is not None and raw.strip():
                 after.append(e)
-        replied = [e for e in messages[i + 1:] if post.get("id") and e.get("reply_to") == post["id"]
-                   and e["author"] != BOT_NAME and not e.get("bot")
-                   and (raw := raw_author_text(e)) is not None and raw.strip()]
-        if any(PUT_DOWN.search(e["text"]) for e in [*after, *replied] if not e.get("bot")):
+        replied = [e for j, e in replies.get(post.get("id"), []) if j > i]
+        if any(PUT_DOWN.search(e["text"]) for e in [*after, *replied]):
             continue
         signal = None
         if post.get("id") in reacted:
             signal = f"reaction {reacted[post['id']]}"
         elif any(LAUGHING.search(e["text"]) for e in replied):
             signal = "laugh"
-        elif (after and not after[0].get("bot") and after[0].get("reply_to") in (None, post.get("id"))
+        elif (after and after[0].get("reply_to") in (None, post.get("id"))
               and LAUGHING.search(after[0]["text"])):
             signal = "laugh"
         if signal:
@@ -128,18 +134,21 @@ def voice_examples(entries: list[dict]) -> list[dict]:
     """People's own messages in a channel's log as examples of the server's voice: answers to someone
     else, at least 3 words, not about her, no slur, not just a link or media."""
     entries = [e for e in entries if e.get("kind", "message") == "message"]
+    bot_posts = {e["id"] for e in entries if e["author"] == BOT_NAME and e.get("id") is not None}
     found = []
     for i, message in enumerate(entries):
         if i == 0 or message["author"] == BOT_NAME or message.get("bot"):
             continue
         raw = raw_author_text(message)
-        provenance = _provenance(entries, i)
-        if raw is None or provenance is None:
+        if raw is None:
             continue
         previous, text = entries[i - 1], raw.strip()
         words = re.findall(r"\w+", MEDIA.sub(" ", text))
         if (previous["author"] == message["author"] or message["time"] - previous["time"] > 600
                 or len(words) < 3 or names_her(text) or has_slur(text) or text.startswith("!")):
+            continue
+        provenance = _provenance(entries, i, bot_posts)
+        if provenance is None:
             continue
         found.append({"id": message.get("id"), "history": _history(entries, i), "reply": text,
                       "real": True, "source": "voice", **provenance})
@@ -200,6 +209,6 @@ def parse_vibe(content: str) -> list[str] | None:
         return None
     if not isinstance(notes, list):
         return None
-    lines = [" ".join(str(line).split()).lstrip("-• ") for line in notes]
+    lines = [" ".join(line.split()).lstrip("-• ") for line in notes if isinstance(line, str)]
     lines = [line for line in lines if line and len(line) <= MAX_VIBE_LINE_LENGTH and not has_slur(line)]
     return lines[:MAX_VIBE_LINES] or None

@@ -3,7 +3,7 @@ Can her model actually see images? Sends a few solid-colour pictures to Ollama a
 
     venv/bin/python tools/vision_check.py
 
-Uses OLLAMA_URL and OLLAMA_MODEL from .env, like the bot. Some Ollama versions hand gemma4:e4b a blank
+Uses OLLAMA_URL and VISION_MODEL (falling back to OLLAMA_MODEL) from .env, like the bot. Some Ollama versions hand gemma4:e4b a blank
 image (github.com/ollama/ollama/issues/18560, reported on 0.33.3 and 0.34.2): the model then says every
 picture is black, or that it sees no image, instead of naming the colour. Run this before building
 anything on her vision. The first answer can take a while: Ollama loads the vision part on first use.
@@ -12,6 +12,7 @@ anything on her vision. The first answer can take a while: Ollama loads the visi
 import base64
 import json
 import os
+import re
 import struct
 import sys
 import urllib.error
@@ -26,7 +27,7 @@ except ImportError:  # run without the venv: the defaults below
     pass
 
 URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
-MODEL = os.environ.get("OLLAMA_MODEL", "gemma4:e4b")
+MODEL = os.environ.get("VISION_MODEL", "").strip() or os.environ.get("OLLAMA_MODEL", "gemma4:e4b")
 NUM_CTX = int(os.environ.get("OLLAMA_NUM_CTX", "8192"))  # the bot's, so Ollama doesn't reload the model
 COLOURS = {"red": (230, 20, 20), "green": (20, 170, 40), "blue": (20, 40, 230), "yellow": (250, 220, 20)}
 
@@ -46,7 +47,16 @@ def ask(image: bytes, model: str = MODEL) -> str:
                           "images": [base64.b64encode(image).decode()]}]}
     request = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=180) as response:
-        return json.load(response).get("message", {}).get("content", "").strip()
+        data = json.load(response)
+        message = data.get("message") if isinstance(data, dict) else None
+        if not isinstance(message, dict) or not isinstance(message.get("content"), str):
+            raise ValueError("missing message content")
+        return message["content"].strip()
+
+
+def matches_colour(answer: str, name: str) -> bool:
+    """The single colour requested by the prompt, allowing punctuation and capitalization."""
+    return re.findall(r"\w+", answer.casefold()) == [name]
 
 
 def main() -> int:
@@ -61,7 +71,10 @@ def main() -> int:
         except (urllib.error.URLError, OSError) as e:
             print(f"Couldn't reach Ollama at {URL} ({e}). Is it running?")
             return 2
-        ok = name in answer.lower()
+        except ValueError as e:
+            print(f"Ollama returned an unusable response ({e}).")
+            return 2
+        ok = matches_colour(answer, name)
         right += ok
         answers.append(answer.lower())
         print(f"  {name:>6}: {answer[:80]!r}  {'right' if ok else 'WRONG'}")

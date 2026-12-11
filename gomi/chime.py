@@ -16,6 +16,7 @@ the room or plans score high for talking but low for reacting, and a great joke 
 """
 
 import json
+import math
 from typing import NamedTuple
 
 from .persona import BOT_NAME, BOT_NICKNAME
@@ -96,6 +97,7 @@ def parse_room(content: str, options: dict[str, str]) -> Reading | None:
 
 
 def _score(value) -> int | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or (isinstance(value, float) and not math.isfinite(value))):
         return None
     return max(0, min(10, round(value)))

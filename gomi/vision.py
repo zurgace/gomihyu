@@ -110,7 +110,7 @@ def avatar_prints(data: bytes) -> set[int]:
 
 def same_picture(bits: int | None, known: set[int]) -> bool:
     """Whether a picture's fingerprint is (nearly) one of these."""
-    return bits is not None and any(bin(bits ^ other).count("1") <= SAME_PICTURE_BITS for other in known)
+    return bits is not None and any((bits ^ other).bit_count() <= SAME_PICTURE_BITS for other in known)
 
 
 def avatar_label(description: str | None) -> str:

@@ -31,8 +31,11 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
   `persona.py`: the system prompt and every prompt builder; the training data is built with them too,
   so the prompt format changes only there.
 - `chime.py` reads the room · `shape.py` each reply's shape · `reactions.py` + `emojis.py` · `vision.py` ·
-  `commands.py` owner commands · `censor.py` + `slurs.txt` · `tray.py` runs her from the system tray.
+  `commands.py` owner commands · `censor.py` + `slurs.txt` (a user's edits: `data/slurs.txt`) · `tray.py` runs her
+  from the system tray · `settings_window.py` the setup/settings window · `gpu.py` the VRAM check.
 - `memory.py` people.json · `chatlog.py` · `diary.py` · `meld.py` landed replies, vibe note · `melee.py`.
+- `install.sh` / `install.ps1` (Dec 11): one-line installers into `~/.local/share/gomihyu/{python,app}`
+  (Windows: `%LOCALAPPDATA%\Gomihyu`), python-build-standalone pinned as AI-Melee pins it.
 - `data/` (gitignored): her files (people.json, chatlogs/, diary.json, earned_examples.jsonl,
   melee_channel.json, gomi.log, logs/ with every earlier run's). `models/`: `Modelfile.bolt`. `tools/`:
   `chat_check.py`, `vision_check.py`.
@@ -73,6 +76,12 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
 - Server chat trains her (the members agreed); DMs never. Never commit chat logs, training data or the
   user's Discord export (`Messages/`, `*.zip`).
 
+- Installing is for people who aren't technical (the user, Dec 11: "tech newbs", "low attention span", "want
+  to play with it as soon as possible"): one line per OS, then the setup window; nothing to read first. The
+  VRAM need is measured, not guessed from a card's name: 4.3 GiB in use on the 2070 (Ollama says 3.2), so
+  `gpu.py` warns under 6 GB. AI-Melee installs separately; the two meet in `~/.local/share/gomihyu` (the outbox,
+  and `gomi.json`, her Ollama settings, written at each start), so either can come first.
+
 ## Open / to watch
 - Models compared Nov 17 (`tools/chat_check.py`, made-up chats, one judge): `gomi-bolt` thinking on did
   best, stock `gemma4:e4b` thinking on next with the best voice, `gomi-w1` thinking off last (invents
@@ -95,6 +104,11 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
 - Open: whether training also mixes in the parked Discord-export pipeline (the user's lowercase bursts,
   DMs excluded); likely 1–3k examples, which the user checks first. It needs the user's Discord data
   package, which isn't on this machine (Nov 24).
+- Nothing for Windows has run on Windows yet (Dec 11): `install.ps1`, the tray's Windows paths (`QLockFile`,
+  her stdin closing as Ctrl+C via `GOMI_STOP_ON_EOF`), `gpu.windows_cards()`. AI-Melee doesn't read `gomi.json`
+  yet (its side: `gomi_brain.py`, fall back to it when `GOMI_*` are unset). A GNOME without the AppIndicator
+  extension shows no tray icon. Her custom emoji exist only on the user's server: elsewhere reactions skip
+  them, but the slur stand-in posts the text `:goonerstare:`.
 - Live tuning: the `Read ... react n/10` / `Interest n/10` log lines → the thresholds, then `chime.py`'s
   anchors; `data/logs/` keeps every run's since Nov 24. Nov 23 at 8/8: 42 reads, interest 5-8 (half 7,
   never 9-10), 6 chime-ins in 12 hours. The run before, probably still at 6, chimed in 3 times in 3

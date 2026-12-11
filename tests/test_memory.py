@@ -19,6 +19,8 @@ cases = [
     ("gomihyu dont forget that i'm allergic to cats", False, "i'm allergic to cats"),
     ("yo gomihyu pls remember I main jett", False, "I main jett"),
     ("remember that i'm vegan @Gomihyu", M, "i'm vegan"),
+    ("remember chess @Gomihyu", M, "chess"),
+    ("remember that Gomi owes me tea", M, "Gomi owes me tea"),
     ("remember that I'm vegan", M, "I'm vegan"),                      # Discord reply-with-ping: no @ in text
     ("@Gomihyu remember: @kaz0 owes me $5", M, "@kaz0 owes me $5"),
     ("@Gomihyu remember that Gomihyu owes me a melon bread", M, "Gomihyu owes me a melon bread"),
@@ -49,6 +51,9 @@ for text, mentioned, want in cases:
 p = SP / "people_unit.json"; p.unlink(missing_ok=True)
 m = PeopleMemory(p, max_facts=3)
 assert m.facts_for(7) == [] and not p.exists()
+disabled = PeopleMemory(p, max_facts=0, max_learned=0)
+assert not disabled.remember(7, "Kaz", "I like chess")
+assert not disabled.learn(7, "Kaz", "Likes chess.", "2026-01-01") and not p.exists()
 for fact in ["a", "b", "B", "c", "d"]: m.remember(7, "Kaz", fact)
 assert m.facts_for(7) == ["b", "c", "d"], m.facts_for(7)        # "B" deduped, "a" dropped past cap
 m.remember(7, "Kaz Renamed", "e")

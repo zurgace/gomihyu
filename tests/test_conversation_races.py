@@ -132,6 +132,20 @@ async def short_correction():
     assert not ch.sent, 'short reaction-only correction did not invalidate unsolicited draft'
 
 
+async def quiet_while_writing():
+    ch = Channel()
+    bot.owner_ids.add(SOL.id)
+    calls, started, release = model(['Chess it is.'])
+    try:
+        first = asyncio.create_task(bot.on_message(Post(ch, MIRA, 'we could play chess after dinner')))
+        await wait(started)
+        await bot.on_message(Post(ch, SOL, 'gomi quiet mode'))
+        release.set(); await first
+        assert len(calls) == 1 and not ch.sent
+    finally:
+        bot.owner_ids.discard(SOL.id)
+
+
 async def slow_image():
     ch = Channel(); calls, started, release = model(['Chess it is.', '{"interest": 0, "react": 0, "emoji": "none"}'])
     looking, looked = asyncio.Event(), asyncio.Event()
@@ -445,6 +459,7 @@ async def mute_pending(during):
 async def main():
     failures = []
     for name, run in [('reaction vision', reaction_vision), ('short correction', short_correction),
+                      ('quiet while writing', quiet_while_writing),
                       ('slow image', slow_image), ('pending shape', pending_shape), ('pending pings', pending_pings),
                       ('failed generation', lambda: failure(None)), ('empty generation', lambda: failure('')),
                       ('failed delivery', lambda: failure('Forty two is the answer.', True)),

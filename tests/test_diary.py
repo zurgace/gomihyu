@@ -74,6 +74,10 @@ for source in ("generated", "unknown"):
     assert parse_digest(note("Sol", "I take guitar lessons"), ["Sol"], [entry])[1] == []
 assert parse_digest(note("Sol", "I take guitar lessons"), ["Sol"], [
     {"author": "Sol", "text": "I take guitar lessons", "bot": True}])[1] == []
+same_note = [{"who": who, "note": "Plays chess.", "quote": "play chess"} for who in ("Mira", "Sol")]
+both = [{"author": who, "text": "I play chess"} for who in ("Mira", "Sol")]
+assert parse_digest(json.dumps({"recap": "", "notes": same_note + [same_note[0] | {"note": None}]}),
+                    ["Mira", "Sol"], both)[1] == [("Mira", "Plays chess."), ("Sol", "Plays chess.")]
 
 # The same quote-expanded representation is measured and sent, including exact newline costs.
 expanded = [{"author": "Mira", "text": "a" * 20, "context": "q" * 820, "time": n} for n in range(40)]

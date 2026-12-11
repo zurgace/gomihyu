@@ -39,7 +39,7 @@ def reacts_instead(text: str, max_words: int) -> bool:
     if names_her(text) or sad_news(text):
         return False
     said = words(text)
-    return not said or (len(said) <= max_words and "?" not in text)
+    return not said or (len(said) <= max_words and "?" not in MEDIA.sub(" ", text))
 
 
 def sad_news(text: str) -> bool:

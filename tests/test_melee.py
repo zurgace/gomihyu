@@ -14,6 +14,16 @@ logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 bot.examples = []
 bot.MELEE_CHANNEL_FILE = SP / "melee_channel_test.json"; bot.MELEE_CHANNEL_FILE.unlink(missing_ok=True)
 
+# Filenames needn't sort in session order. Unknown events and unusable times can't block a later match.
+for name, data in [("z", {"kind": "session_end", "time": 1}), ("a", {"kind": "session_end", "time": 2}),
+                   ("future", {"kind": "session_end", "time": float("inf")}),
+                   ("other", {"kind": "other", "won": False, "stocks": [0, 1], "opponent_character": "Fox"})]:
+    (OUT / f"{name}.json").write_text(json.dumps(data))
+assert [p.stem for p, _ in melee.read_outbox(OUT, logging.getLogger("test"))] == ["z", "a"]
+assert (OUT / "future.bad").exists() and (OUT / "other.bad").exists()
+for name in ("z", "a"):
+    (OUT / f"{name}.json").unlink()
+
 # the prompt facts: the last 3 taunts, quoted
 facts = melee.match_facts({"won": True, "stocks": [2, 0], "opponent_character": "Falco", "stage": "Battlefield"}, "Rex",
                           ["one", "two", "three", "four"])

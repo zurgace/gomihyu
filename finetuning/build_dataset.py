@@ -86,14 +86,14 @@ def render(example: dict) -> dict | None:
 
 def read_jsonl(path: Path, real: bool = False) -> list[dict]:
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+    for line in path.read_text(encoding="utf-8").split("\n") if path.exists() else []:
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
             continue
         if isinstance(row, dict) and real:
             row = row | {"real": True}  # Earned-file origin is authoritative, even on unmarked legacy rows.
-        if isinstance(row, dict) and row.get("reply") and row.get("history") and render(row) is not None:
+        if isinstance(row, dict) and example_targets(row) is not None:
             rows.append(row)
     return rows
 
@@ -101,21 +101,25 @@ def read_jsonl(path: Path, real: bool = False) -> list[dict]:
 def voice_pool(chat_log: ChatLog) -> list[dict]:
     """Every message in the chat logs that can stand for the server's voice (meld.voice_examples)."""
     return [example for channel_id in sorted(chat_log.channels())
-            for example in voice_examples(chat_log.read(channel_id)) if render(example) is not None]
+            for example in voice_examples(chat_log.read(channel_id)) if example_targets(example) is not None]
 
 
 def meld_examples(seed: list[dict], run: int, share: float | None, seed_repeat: int, chat_log: ChatLog,
-                  earned: list[dict], anchor: float, runs: int = MELD_RUNS) -> tuple[list[dict], str]:
+                  earned: list[dict], anchor: float, runs: int = MELD_RUNS, *,
+                  pool: list[dict] | None = None) -> tuple[list[dict], str]:
     """The run's examples and a line saying what's in them."""
     share = share if share is not None else persona_share(run, anchor, runs)
+    if not 0 < share <= 1 or seed_repeat < 1:
+        raise ValueError("The persona share must be greater than 0 and at most 1, and seed-repeat at least 1.")
     persona = seed * seed_repeat
     server_n = round(len(persona) * (1 - share) / share)
     rng = random.Random(run)
-    eligible = [example for example in earned if render(example) is not None]
+    eligible = [example for example in earned if example_targets(example) is not None]
     landed = eligible if len(eligible) <= server_n else rng.sample(eligible, server_n)
     landed = [example | {"reply": tidy(example["reply"], asked_room(example, example_targets(example)))}
               for example in landed]  # today's limits (shape.py)
-    pool = voice_pool(chat_log)
+    if pool is None:
+        pool = voice_pool(chat_log)
     voice = rng.sample(pool, min(len(pool), server_n - len(landed)))
     rows = persona + landed + voice
     rng.shuffle(rows)
@@ -143,8 +147,11 @@ def main():
         earned = read_jsonl(ROOT / os.environ.get("EARNED_FILE", "data/earned_examples.jsonl"), real=True)
         anchor = float(os.environ.get("MELD_ANCHOR", "0.3"))
         runs = int(os.environ.get("MELD_RUNS", str(MELD_RUNS)))
-        rows, summary = meld_examples(seed, args.run, args.persona_share, args.seed_repeat, chat_log, earned, anchor,
-                                      runs)
+        try:
+            rows, summary = meld_examples(seed, args.run, args.persona_share, args.seed_repeat, chat_log, earned,
+                                          anchor, runs)
+        except ValueError as e:
+            parser.error(str(e))
     rendered = [turn for row in rows if (turn := render(row)) is not None]
     OUT.write_text("".join(json.dumps(turn, ensure_ascii=False) + "\n" for turn in rendered), encoding="utf-8")
     print(f"Wrote {len(rendered)} examples to {OUT} ({summary})")

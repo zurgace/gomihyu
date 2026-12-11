@@ -14,6 +14,47 @@ works from, and most commits are Claude's.
 
 Every setting is in `.env.example`, with its default.
 
+## Install
+You need a 64-bit PC with Linux or Windows 10/11, ideally with a graphics card that has about 6 GB of video
+memory (NVIDIA or AMD). The installer checks your card for you.
+
+**Linux:** open a terminal, paste this line and press Enter:
+```bash
+curl -fsSL https://raw.githubusercontent.com/zurgace/gomihyu/main/install.sh | sh
+```
+**Windows:** press Win+R, paste this line and press Enter:
+```
+powershell -c "irm https://raw.githubusercontent.com/zurgace/gomihyu/main/install.ps1 | iex"
+```
+It downloads Gomi with a Python of her own, checks your graphics card, installs
+[Ollama](https://ollama.com) (the program that runs her brain) if you don't have it, and downloads her model
+(about 10 GB, so give it a while). Then she opens: a setup window the first time, her icon in the system tray
+after that. Start her again from the app menu (Windows: the Start menu) or the Gomi icon on your desktop.
+
+On Linux your password is asked only for Ollama, which is installed for the whole PC (and, on some Ubuntu
+desktops, for one small library her window needs). Gomi herself never needs it.
+
+**Updating:** shut her down (right-click her tray icon → **Shut down**), then run the same line again. Her token,
+her memory and diary, and your blocked words are kept. **Removing:** the installer's last line says how.
+
+### The setup window
+The first time, a window opens instead of her. Top to bottom:
+- **Graphics card**: whether she fits. Once Ollama has her, it also says whether all of her loaded onto the card
+  (`gomi/gpu.py`; a card short of about 6 GB still runs her, partly on the processor, much slower).
+- **Ollama**: whether it's running and has her model; a red line says what to do.
+- **Discord**: press **Open the Discord Developer Portal**, then **New Application**. On the **Bot** tab press
+  **Reset Token** and copy the token, switch on **Message Content Intent**, then **Save Changes**. Paste the token,
+  press **Check** (it asks Discord who the bot is), then **Invite her to your server**. **Start Gomi** works once the
+  Check passes. The token only goes to Discord and `.env`.
+- **Blocked words**: the words she never posts (a reply with one becomes an emoji). Your edits are saved to
+  `data/slurs.txt`, which updates leave alone; without that file she uses `gomi/slurs.txt`.
+- **Advanced settings**: every setting in `.env.example`, with its note.
+- If AI-Melee is installed and no channel gets her Melee posts yet, a line says how to pick one.
+
+Later, right-click her tray icon → **Settings…** opens the same window. She reads her settings when she starts, so
+after **Save** press **Restart her**: she writes her diary, then starts again. If Discord ever refuses her token
+(it was reset), the window opens again instead of her.
+
 ## Layout
 ```
 gomi/          the bot, a Python package (python -m gomi): bot.py runs the Discord side, persona.py
@@ -22,11 +63,13 @@ finetuning/    the weekly fine-tune on Kaggle, and the made-up seed chats it tra
 tools/         model comparison (chat_check.py) and the vision check
 tests/         run_all.sh and a suite per feature, with Ollama, Discord and Kaggle faked
 models/        Modelfile.bolt, the Ollama model gomi-bolt
+install.sh     the Linux installer (install.ps1: Windows), into ~/.local/share/gomihyu (%LOCALAPPDATA%\Gomihyu)
 archive/       parked experiments
 data/          her memory, chat logs and diary (made on her first run, gitignored)
 ```
 
-## Setup
+## Running from source
+For working on her; the installer above does all of this.
 1. **Ollama and the model**
    ```bash
    curl -fsSL https://ollama.com/install.sh | sh
@@ -50,9 +93,9 @@ data/          her memory, chat logs and diary (made on her first run, gitignore
    `rm -rf venv && python3 -m venv venv && venv/bin/pip install -r requirements.txt`.
 
    **As an app** (no console): `venv/bin/python -m gomi.tray` (Qt, from `requirements.txt`) puts her
-   icon in the system tray. Right-click it for **Open log** (what the console showed is in
-   `data/gomi.log`, earlier runs in `data/logs/`) and **Shut down** (the Ctrl+C above; click
-   again to skip the diary). The icon goes when she stops, with a notification if she crashed. To start
+   icon in the system tray. Right-click it for **Settings…** (the setup window above), **Open log** (what
+   the console showed is in `data/gomi.log`, earlier runs in `data/logs/`) and **Shut down** (the Ctrl+C
+   above; click again to skip the diary). The icon goes when she stops, with a notification if she crashed. To start
    her from the app menu (search "Gomi"), once, in the repo folder:
    ```bash
    sed "s|GOMI_DIR|$PWD|g" gomi/gomihyu.desktop > ~/.local/share/applications/gomihyu.desktop
@@ -136,7 +179,11 @@ the questions she hasn't answered yet: unmuting doesn't bring them back.
 [AI-Melee](https://github.com/zurgace/aimelee) has her play Mario or Fox against you. She posts **once per
 session**, when you close the game, say "gg", or after 20 minutes without a match: what decided it,
 whether her practice paid off, what she'll work on next. Set it up once with "gomi post melee here"; both
-programs share `~/.local/share/gomihyu/melee-outbox`. `MELEE_PLAYER` names someone else playing her.
+programs share `~/.local/share/gomihyu/melee-outbox` (on Windows too: `%USERPROFILE%\.local\share\...`), so
+either can be installed first. At each start she also writes `~/.local/share/gomihyu/gomi.json`: her Ollama
+address, model, context and outbox, so AI-Melee can follow when you change them here (two models don't fit an
+8 GB card, and another context makes Ollama reload her each turn). AI-Melee doesn't read it yet. `MELEE_PLAYER` names someone else playing
+her.
 
 ## Training her (weekly, on Kaggle's free GPU)
 Each run trains on the seed chats plus the server's chat (the members agreed), 70% seed at run 1 down to

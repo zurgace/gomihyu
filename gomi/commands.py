@@ -63,7 +63,6 @@ def delete_request(text: str) -> int | None:
 
 FOREVER = math.inf  # mute_request() for "until unmuted"
 MUTE = re.compile(r"\bmute\b", re.IGNORECASE)  # not "unmute": no word boundary inside it
-UNMUTE = re.compile(r"\bunmute\b", re.IGNORECASE)
 NOT_A_MUTE = not_a_request(r"(?:un)?mute")
 UNITS = {"m": 1, "min": 1, "mins": 1, "minute": 1, "minutes": 1,
          "h": 60, "hr": 60, "hrs": 60, "hour": 60, "hours": 60, "d": 1440, "day": 1440, "days": 1440}

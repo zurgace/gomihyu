@@ -66,6 +66,8 @@ PICS = {"/red.png": png((230, 20, 20)), "/green.png": png((20, 170, 40)), "/blue
 fetched = []
 async def pictures(request):
     fetched.append(request.path)
+    if request.path == "/image":
+        return web.Response(body=PICS["/" + request.query["id"] + ".png"], content_type="image/png")
     if request.path not in PICS: return web.Response(status=404)
     return web.Response(body=PICS[request.path], content_type="image/png")
 CAPTIONS = {(230, 20, 20): "A red meme that says HELLO", (20, 170, 40): "A green frog", (20, 40, 230): "A blue car",
@@ -146,6 +148,10 @@ async def main():
     # the same GIF again: remembered, no second look
     calls.clear(); post = Post(ch, "https://tenor.com/view/frog-dance-123", embeds=[emb("gifv", thumb=f"{U}/green.png?width=300")])
     await bot.on_message(post); assert not vision_calls() and last_line().endswith("[gif: A green frog]")
+    # Query parameters on a proxy URL can select an entirely different source image.
+    for colour, expected in (("red", "A red meme that says HELLO"), ("blue", "A blue car")):
+        await say(embeds=[emb("image", thumb=f"{U}/image?id={colour}")])
+        assert last_line().endswith(f"[image: {expected}]")
     # an article link: title plus what the preview shows; the page itself is never opened
     fetched.clear()
     await say("new patch dropped https://example.com/patch", embeds=[emb("article", thumb=f"{U}/preview.png", title="Patch 3.0 notes")])

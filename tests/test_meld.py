@@ -127,6 +127,7 @@ pv = meld.parse_vibe
 assert pv(json.dumps({"notes": ["- lowercase, short bursts", "• lots of 'lmao'", "x" * 151, "calls everyone a faggot",
                                 "a", "b", "c", "d", "e"]})) == ["lowercase, short bursts", "lots of 'lmao'", "a", "b", "c", "d"]
 assert pv("nope") is None and pv('{"notes": []}') is None and pv('{"notes": "x"}') is None
+assert pv('{"notes": [null, 8, {}, "likes smash"]}') == ["likes smash"]
 
 # --- prompts
 real = [real_chat([["kaz0", "hi"]], "greetings, mortal")]

@@ -10,11 +10,13 @@ overrides it) and has her tell the chat about the whole session in one post, in 
 the channel an owner picked with "gomi post melee here" -- once the session is over, or when the
 owner tells her "gg" (user, 2026-09-30: "only post once I close the game or tell gomi GG"). Until
 then matches are held in the outbox; her taunts are held too, and her post may call one back.
-Everything here is plain file and text handling; the prompt itself is
-persona.build_session_messages.
+She also leaves AI-Melee her Ollama settings and outbox in gomi.json beside the default outbox
+(write_handshake), so the two agree whichever was installed first. Everything here is plain file and
+text handling; the prompt itself is persona.build_session_messages.
 """
 
 import json
+import math
 import os
 import time
 from pathlib import Path
@@ -28,6 +30,23 @@ def default_outbox() -> Path:
     """The folder AI-Melee leaves her lines in unless told otherwise (its gomi_brain.default_outbox)."""
     data = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
     return Path(data) / "gomihyu" / "melee-outbox"
+
+
+def handshake_file() -> Path:
+    """Where she leaves her settings for AI-Melee: beside the default outbox, wherever MELEE_OUTBOX points."""
+    return default_outbox().parent / "gomi.json"
+
+
+def write_handshake(path: Path, settings: dict) -> None:
+    """Her Ollama address, model and context, and the outbox she reads, for AI-Melee to use when its own
+    GOMI_* settings are unset (user, 2026-12-11: "if users install gomi first, and then install ai-melee
+    thereafter, Im wondering if there needs to be some handshake"). Changed in her settings, they would
+    otherwise drift apart: another model or context makes Ollama reload her each time the two take turns,
+    and on an 8 GB card two models don't fit. Written at every start, so the install order doesn't matter."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(settings, indent=1), encoding="utf-8")
+    tmp.replace(path)
 
 
 def load_channel(path: Path) -> int | None:
@@ -53,14 +72,22 @@ def read_outbox(outbox: Path, log) -> list[tuple[Path, dict]]:
             event = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(event, dict):
                 raise ValueError("not an AI-Melee file")
-            kind = event.get("kind")
+            kind = event.get("kind", "match")
+            if kind not in ("taunt", "session_end", "match"):
+                raise ValueError(f"unknown event kind {kind!r}")
             needed = ({"text"} if kind == "taunt" else set() if kind == "session_end"
                       else {"won", "stocks", "opponent_character"})
             if not needed <= event.keys():
                 raise ValueError(f"not an AI-Melee {kind or 'match'} file")
-            if not isinstance(event.get("time", 0), (int, float)) or isinstance(event.get("time"), bool):
-                raise ValueError("its time isn't a number")
-        except (OSError, ValueError) as e:
+            when = event.get("time", 0)
+            if type(when) not in (int, float) or not math.isfinite(when):
+                raise ValueError("its time isn't a finite number")
+            if kind == "match" and event["won"] not in (True, False):
+                raise ValueError("its result isn't a win or loss")
+        except OSError as e:
+            log.warning(f"Couldn't read {path.name} in the Melee outbox ({e}); retrying later")
+            continue
+        except (ValueError, OverflowError) as e:
             log.warning(f"Skipping {path.name} in the Melee outbox ({e})")
             try:
                 path.rename(path.with_suffix(".bad"))
@@ -68,7 +95,7 @@ def read_outbox(outbox: Path, log) -> list[tuple[Path, dict]]:
                 pass
             continue
         events.append((path, event))
-    return events
+    return sorted(events, key=lambda item: item[1].get("time", 0))
 
 
 def stale(event: dict, max_age_seconds: float, now: float | None = None) -> bool:
