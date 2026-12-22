@@ -8,8 +8,8 @@ SP = Path(TMP)
 T = Path(os.environ["CHAT_LOG_DIR"]).parent                          # run_all.sh's fresh folder
 os.environ.update(DISCORD_BOT_TOKEN="fake", OLLAMA_URL="http://127.0.0.1:8766/api/chat", PEOPLE_FILE=str(T / "people.json"))
 sys.path.insert(0, REPO)
-import discord
-from gomi import bot, persona
+import aiohttp, discord
+from gomi import bot
 from gomi.chatlog import ChatLog, local_day
 from gomi.diary import Diary, chunks, day_label, diary_posts, parse_digest, digest_format, render_line
 from gomi.memory import PeopleMemory
@@ -240,7 +240,6 @@ async def main():
 
     # after a restart she picks the chat back up from the log (recent only), and knows who's who
     bot.history.clear(); bot.handles.clear()
-    old = bot.chat_log.read(10)[0]["time"]
     bot.chat_log.add(50, "#old", 1, 6, "kaz0", "ancient", when=time.time() - 13 * 3600)
     bot.chat_log.add(51, "#older", 2, 8, "yuzuki", "quiet lately", when=time.time() - 13 * 3600)
     bot.reload_history()
@@ -275,7 +274,7 @@ async def main():
     for stop in ("cancel", "sigterm"):
         bot.chat_log.add(10, "#general", next(ids), 6, "kaz0", f"one more thing before bed ({stop})")
         bot.chat_log.add(10, "#general", next(ids), 5, "rexmode", f"ok go to bed already ({stop})")
-        mode["digest"] = lambda body: json.dumps({"recap": f"Bedtime talk.", "notes": []}); calls.clear()
+        mode["digest"] = lambda body: json.dumps({"recap": "Bedtime talk.", "notes": []}); calls.clear()
         task = asyncio.create_task(bot.main()); await asyncio.sleep(0.2)
         if stop == "cancel": task.cancel()                                # what asyncio.run does on Ctrl+C
         else: os.kill(os.getpid(), signal.SIGTERM)
@@ -283,7 +282,6 @@ async def main():
         assert len(digests()) == 1 and bot.diary.read_up_to(10) == bot.chat_log.read(10)[-1]["time"], stop
     # a second cancel while writing: skipped, still a clean exit
     bot.chat_log.add(10, "#general", next(ids), 6, "kaz0", "a"); bot.chat_log.add(10, "#general", next(ids), 5, "rexmode", "b")
-    async def slow(body): return None
     mode["fail"] = False
     orig = bot.write_diary
     async def slow_diary(why, before=None): await asyncio.sleep(5)
@@ -301,6 +299,13 @@ async def main():
         bot.diary.add_recap(channel_id, f"#c{channel_id}", local_day(time.time()), f"Day in {channel_id}.")
     n = len(gen.posts); await bot.post_diary()
     assert len(gen.posts) == n + 1 and "Day in 10." in gen.posts[-1].content and bot.diary.to_post() == []
+    # the connection drops on the second channel: the first one's diary isn't posted again at the next start
+    async def dropped(text): raise aiohttp.ClientOSError(104, "Connection reset by peer")
+    locked.send = dropped
+    for channel_id in (10, 60): bot.diary.add_recap(channel_id, f"#c{channel_id}", local_day(time.time()), "Net day.")
+    await bot.post_diary(); await bot.post_diary()
+    assert len(gen.posts) == n + 2 and "Net day." in gen.posts[-1].content and bot.diary.to_post() == []
+    n += 1
     bot.POST_DIARY = False; bot.diary.add_recap(10, "#general", local_day(time.time()), "Off day.")
     await bot.post_diary(); assert len(gen.posts) == n + 1 and bot.diary.to_post() == []
     # a diary that blows up doesn't keep her up

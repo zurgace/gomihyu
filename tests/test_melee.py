@@ -25,10 +25,9 @@ for name in ("z", "a"):
     (OUT / f"{name}.json").unlink()
 
 # the prompt facts: the last 3 taunts, quoted
-facts = melee.match_facts({"won": True, "stocks": [2, 0], "opponent_character": "Falco", "stage": "Battlefield"}, "Rex",
-                          ["one", "two", "three", "four"])
-assert 'During the match you trash-talked (call one back if it fits, don\'t list them): "two" / "three" / "four".' in facts
-assert "trash-talked" not in melee.match_facts({"won": False, "stocks": [0, 1], "opponent_character": "Fox"}, "Rex")
+facts = melee.session_facts([{"won": True, "stocks": [2, 0], "opponent_character": "Falco", "stage": "Battlefield"}], "Rex",
+                            ["one", "two", "three", "four"])
+assert 'During the session you trash-talked (call one back if it fits, don\'t list them): "two" / "three" / "four".' in facts
 
 calls, answer = [], {"v": "ok", "fail": False}
 async def fake(request):

@@ -48,12 +48,12 @@ The first time, a window opens instead of her. Top to bottom:
   Check passes. The token only goes to Discord and `.env`.
 - **Blocked words**: the words she never posts (a reply with one becomes an emoji). Your edits are saved to
   `data/slurs.txt`, which updates leave alone; without that file she uses `gomi/slurs.txt`.
-- **Advanced settings**: every setting in `.env.example`, with its note.
+- **Advanced settings**: every setting in `.env.example`. An emptied one goes back to its default.
 - If AI-Melee is installed and no channel gets her Melee posts yet, a line says how to pick one.
 
 Later, right-click her tray icon → **Settings…** opens the same window. She reads her settings when she starts, so
-after **Save** press **Restart her**: she writes her diary, then starts again. If Discord ever refuses her token
-(it was reset), the window opens again instead of her.
+after **Save** press **Restart her**: she writes her diary, then starts again. If she ever stops before
+she's on Discord (her token was reset, no internet), the window opens again and says why.
 
 ## Layout
 ```
@@ -124,8 +124,8 @@ For working on her; the installer above does all of this.
   an emoji (one at most), only if her last two messages didn't. A needed clarification is always allowed:
   she can ask what someone means instead of inventing an answer. Pending requests determine length even
   when newer short chatter arrives. At most three requests enter one reply; additional requests stay queued.
-- **Never says a slur**: a reply with a word from `gomi/slurs.txt` becomes `:goonerstare:`. Swearing is
-  fine.
+- **Never says a slur**: a reply with one of the blocked words (`data/slurs.txt` if you edited them, else
+  `gomi/slurs.txt`) becomes `:goonerstare:`. Swearing is fine.
 - **One reply at a time per channel**; whatever arrives meanwhile gets one follow-up, and drops a chime-in
   she hasn't posted yet. Questions to her still get answered, each asker their own, as a Discord reply if
   the chat moved on. A reply that fails, or may not have gone through, isn't resent: ask again.

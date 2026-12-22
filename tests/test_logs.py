@@ -1,5 +1,5 @@
 import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"]  # set by tests/run_all.sh
-import asyncio, os, sys, types, logging
+import asyncio, os, sys, logging
 from aiohttp import web
 os.environ["PEOPLE_FILE"] = TMP + "/people_test_logs.json"; os.environ["DISCORD_BOT_TOKEN"] = "fake"; os.environ["OLLAMA_URL"] = "http://127.0.0.1:8766/api/chat"
 sys.path.insert(0, REPO)

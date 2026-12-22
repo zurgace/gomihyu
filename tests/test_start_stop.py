@@ -5,7 +5,8 @@ import json, os, subprocess, sys
 from pathlib import Path
 
 CHILD = r'''
-import asyncio, sys
+import asyncio, os, signal, sys
+if os.environ.get("GOMI_STOP_ON_EOF"): del signal.SIGHUP  # standing in for Windows, which has none
 sys.path.insert(0, sys.argv[1])
 from gomi import bot
 class Client:  # Discord, never reached: she just stays "connected" until stopped
@@ -33,8 +34,7 @@ connected(child)
 handshake = json.loads((share / "gomihyu" / "gomi.json").read_text())
 assert handshake == {"ollama_url": "http://127.0.0.1:1/api/chat", "model": "gomi-w3", "num_ctx": 8192,
                      "outbox": str(Path(TMP) / "outbox")}, handshake
-child.stdin.close()  # what tray.py does on Windows
-out, _ = child.communicate(timeout=60)
+out, _ = child.communicate(timeout=60)  # closes her stdin, as tray.py does on Windows
 assert child.returncode == 0 and "diary: shutting down" in out and out.rstrip().endswith("stopped"), out
 
 # Without GOMI_STOP_ON_EOF a closed stdin means nothing (a console run, or the tray on Linux, which uses SIGTERM).

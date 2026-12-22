@@ -77,7 +77,7 @@ REACT_WHEN_REPLYING = os.environ.get("REACT_WHEN_REPLYING", "true").strip().lowe
 # Posts of at most this many words (no "?", not aimed at her) get a reaction instead of a reply.
 REACT_ONLY_MAX_WORDS = int(os.environ.get("REACT_ONLY_MAX_WORDS", "2"))
 # A post she answers of at most this many words, not a question (a jab, "gomi hi"), gets one short line
-# back; anything else 1 to 3 sentences (shape.py).
+# back; anything else 1 to 3 sentences, or up to 6 if it asks for room (shape.py).
 ONE_LINE_MAX_WORDS = int(os.environ.get("ONE_LINE_MAX_WORDS", "6"))
 # Another bot talking to her (an @mention, a reply to her, her name) gets an answer: at most BOT_REPLIES of
 # its posts in a row until a person posts, so two bots can't keep each other going (the user, 2026-11-22, for
@@ -767,7 +767,7 @@ def find_person(who: str, message: discord.Message) -> int | None:
         return message.author.id
     if who.lower() in ("you", "yourself", BOT_NAME.lower(), BOT_NICKNAME.lower()):
         return None  # her own name is fixed
-    return handles.get(who.lower()) or memory.find(who)
+    return person(who)
 
 
 async def take_notes(message: discord.Message, text: str, mentioned: bool) -> None:
@@ -1508,7 +1508,8 @@ async def post_diary() -> None:
                 channel = client.get_channel(channel_id) or await client.fetch_channel(channel_id)
                 for text in diary_posts(recaps):
                     await channel.send(text)
-            except discord.HTTPException as e:  # gone, or no Send Messages there
+            # gone, no Send Messages there, or a dropped connection: never resent, as in send_reply
+            except (discord.HTTPException, aiohttp.ClientError, OSError) as e:
                 log.warning(f"Couldn't post her diary in {where}: {e}")
                 continue
             log.info(f"Posted her diary in {where} ({len(recaps)} entr{'ies' if len(recaps) != 1 else 'y'})")
@@ -1564,9 +1565,9 @@ async def main() -> None:
     # Ctrl+C (asyncio cancels this task), a stop (SIGTERM) or a closed terminal (SIGHUP): write her diary
     # first. A second Ctrl+C skips it; the next start catches up.
     task = asyncio.current_task()
-    for sig in (signal.SIGTERM, signal.SIGHUP):
+    for name in ("SIGTERM", "SIGHUP"):  # by name: Windows has no SIGHUP to look up
         try:
-            asyncio.get_running_loop().add_signal_handler(sig, task.cancel)
+            asyncio.get_running_loop().add_signal_handler(getattr(signal, name), task.cancel)
         except (NotImplementedError, AttributeError, ValueError):
             pass  # not on this platform
     if os.environ.get("GOMI_STOP_ON_EOF") == "1":

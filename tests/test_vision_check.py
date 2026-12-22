@@ -1,6 +1,6 @@
 import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"]  # set by tests/run_all.sh
 # tools/vision_check.py against fake Ollamas: one that sees, one with the blank-image bug, a missing model, none.
-import asyncio, base64, json, os, subprocess, sys, zlib, threading
+import asyncio, base64, os, subprocess, sys, zlib, threading
 from aiohttp import web
 SCRIPT = REPO + "/tools/vision_check.py"
 NAMES = {(230, 20, 20): "Red", (20, 170, 40): "Green.", (20, 40, 230): "blue", (250, 220, 20): "Yellow"}

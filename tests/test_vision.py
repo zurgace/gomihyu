@@ -1,6 +1,6 @@
 import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"]  # set by tests/run_all.sh
 # Vision: what she looks at, how pictures are prepared and described, and how descriptions flow.
-import asyncio, base64, io, itertools, json, os, sys, time, types, logging
+import asyncio, base64, io, itertools, os, sys, types, logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 from aiohttp import web

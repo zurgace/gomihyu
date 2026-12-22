@@ -1,5 +1,5 @@
 import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"]  # set by tests/run_all.sh
-import asyncio, json, os, sys, types, logging, tempfile
+import asyncio, json, os, sys, types, logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 from aiohttp import web

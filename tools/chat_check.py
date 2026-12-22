@@ -24,7 +24,6 @@ import urllib.error
 from urllib.parse import urlsplit, urlunsplit
 from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -178,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
                      "These are not complete end-to-end runtime latency. "
                      "Thinking counts measure returned words/characters, not hidden reasoning or separate tokens. "
                      "Shaped previews apply runtime sentence/emoji policy only.\n\n")
-        write_json(output, {"run_at": datetime.now(ZoneInfo("America/Detroit")).isoformat(timespec="seconds"),
+        write_json(output, {"run_at": datetime.now().astimezone().isoformat(timespec="seconds"),
                             "endpoint": endpoint, "endpoint_source": endpoint_source,
                             "fixture_time": args.at.isoformat(), "models": args.models, "seeds": args.seeds,
                             "think_requested": args.think, "options": options, "few_shot_examples": 0,

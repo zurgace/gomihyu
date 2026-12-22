@@ -1,6 +1,6 @@
 import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"]  # set by tests/run_all.sh
 # Regression tests for the 2026-09-29 review fixes.
-import asyncio, json, os, sys, time, types, logging, shutil
+import asyncio, json, os, sys, time, types, logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 from aiohttp import web

@@ -78,7 +78,7 @@ def read_outbox(outbox: Path, log) -> list[tuple[Path, dict]]:
             needed = ({"text"} if kind == "taunt" else set() if kind == "session_end"
                       else {"won", "stocks", "opponent_character"})
             if not needed <= event.keys():
-                raise ValueError(f"not an AI-Melee {kind or 'match'} file")
+                raise ValueError(f"not an AI-Melee {kind} file")
             when = event.get("time", 0)
             if type(when) not in (int, float) or not math.isfinite(when):
                 raise ValueError("its time isn't a finite number")
@@ -120,8 +120,8 @@ def _lines(value) -> list[str]:
     return [str(item).strip() for item in value if str(item).strip()] if isinstance(value, list) else []
 
 
-def match_facts(event: dict, player: str, taunts: list[str] = ()) -> str:
-    """What happened in the match, for her prompt. taunts: what she said during it, oldest first."""
+def match_facts(event: dict, player: str) -> str:
+    """What happened in the match, for her prompt."""
     stocks = event.get("stocks") if isinstance(event.get("stocks"), list) else []
     her, theirs = [_int(n) for n in (stocks + [0, 0])[:2]]
     opponent = event.get("opponent_character", "someone")
@@ -131,9 +131,6 @@ def match_facts(event: dict, player: str, taunts: list[str] = ()) -> str:
     facts = (f"You just played a match of Super Smash Bros. Melee as {character} against {player}, who played "
              f"{opponent}, on {stage}, and you {'WON' if won else 'LOST'}: you had {her} "
              f"stock{'s' if her != 1 else ''} left, {player} had {theirs}.")
-    if taunts:
-        said = " / ".join(f'"{taunt}"' for taunt in taunts[-3:])
-        facts += f" During the match you trash-talked (call one back if it fits, don't list them): {said}."
     if line := str(event.get("line") or "").strip():
         facts += f' Right after the match you said: "{line}"'
     if review := str(event.get("review") or "").strip():

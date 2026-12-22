@@ -5,8 +5,8 @@ personality to get influenced by the discord server"; the members agreed to thei
 Two sources, both read from the chat log (chatlog.py):
   - her replies that landed: a human gave a positive reaction or laughed at it, without a correction
     or complaint. A reply or mention alone isn't approval. Decided here in code, not by the model. They're kept
-    ("earned" examples) and, each night, join the example chats in her prompt, replacing Satania ones
-    bit by bit, but never below the anchor share (MELD_ANCHOR).
+    ("earned" examples) and, each night, become the example chats in her prompt. With SEED_EXAMPLES (off)
+    they replace the Satania ones there bit by bit, but never below the anchor share (MELD_ANCHOR).
   - the server's voice: people's own messages, as examples of how this server talks. Summed up
     nightly in a short vibe note for her prompt (vibe_messages / parse_vibe), and used as training
     examples by finetuning/build_dataset.py --meld, whose share grows run by run (persona_share).

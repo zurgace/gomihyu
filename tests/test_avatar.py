@@ -1,6 +1,6 @@
 import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"]  # set by tests/run_all.sh
 # Her own avatar: learned at login, known when someone posts it, and described in her prompts.
-import asyncio, base64, io, itertools, json, os, sys, types, logging
+import asyncio, io, itertools, json, os, sys, types, logging
 from pathlib import Path
 from contextlib import asynccontextmanager
 from aiohttp import web

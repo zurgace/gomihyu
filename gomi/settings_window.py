@@ -309,7 +309,9 @@ class SettingsWindow(QWidget):
             self.save_button.setEnabled(False)
 
     def save(self) -> None:
-        values = {**self.env, **{key: field.text().strip() for key, field in self.fields.items()}}
+        # An emptied field goes back to its default: bot.py can't start on HISTORY_LENGTH=
+        values = {**self.env, **{key: self.fields[key].text().strip() or default
+                                 for key, default, _ in self.settings if key in self.fields}}
         values[TOKEN] = self.token.text().strip() or self.env.get(TOKEN) or PLACEHOLDER  # never drop the token
         save_env(values)
         self.env = values

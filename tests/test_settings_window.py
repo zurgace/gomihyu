@@ -126,11 +126,13 @@ assert window.save_button.isEnabled() and window.restart.isHidden()
 odd = "it's \"fun\" #1 \\ $5 "
 window.fields["AVATAR_DESCRIPTION"].setText(odd)
 window.fields["BOT_REPLIES"].setText("3")
+window.fields["HISTORY_LENGTH"].setText(" ")                          # emptied: its default, not HISTORY_LENGTH=
 window.token.setText("")                                             # blank: the saved token stays
 window.words.setPlainText(window.words.toPlainText() + "zorp\n")
 window.save_button.click()
 saved = dotenv_values(env)
 assert saved["DISCORD_BOT_TOKEN"] == "good-token" and saved["MY_OWN"] == "kept it" and saved["BOT_REPLIES"] == "3"
+assert saved["HISTORY_LENGTH"] == "12"
 assert saved["AVATAR_DESCRIPTION"] == odd.strip() and saved["OLLAMA_MODEL"] == "gomi-bolt", saved
 assert list(saved) == keys + ["MY_OWN"], list(saved)
 text = env.read_text()

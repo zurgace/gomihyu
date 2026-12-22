@@ -19,8 +19,8 @@ class FakeTok:
     def __call__(self, text, add_special_tokens=False):
         return {"input_ids": text.split()}  # a word is a token
 
-    def decode(self, ids):
-        return " ".join(ids)
+    def decode(self, ids, skip_special_tokens=False):
+        return " ".join(t for t in ids if not (skip_special_tokens and t == "<turn|>"))
 
 
 class FakeProcessor:
