@@ -239,3 +239,6 @@ replies only, not the room read or Discord.
 - A small model makes things up. Anything that must be right (memory, the slur filter, diary notes) is
   checked in code; her opinions and facts aren't. A picture is one short description: the gist.
 - Built for one small server: history and logs are per channel, with no cooldowns.
+
+## License
+MIT ([LICENSE](LICENSE)), except her icon: the hamster photo (`gomi/icon.png`) isn't covered by it.
