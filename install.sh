@@ -85,9 +85,15 @@ until up; do
     tries=$((tries + 1))
     sleep 1
 done
-if ! ollama show "$MODEL" >/dev/null 2>&1; then
+if ! curl -fs http://localhost:11434/api/tags | grep -q "\"$MODEL\""; then
     say "Downloading her model, $MODEL. It's big, so this takes a while ..."
-    ollama pull "$MODEL" || die "her model's download failed. Check your internet connection, then run the same line again."
+    if command -v ollama >/dev/null 2>&1; then
+        ollama pull "$MODEL"
+    else  # Ollama in Docker has no command here, only its web API
+        say "(No progress shows until it's done: Ollama runs without its command here, as in Docker.)"
+        said=$(curl -sS http://localhost:11434/api/pull -d "{\"model\": \"$MODEL\", \"stream\": false}" 2>&1)
+        case $said in *'"success"'*) ;; *) echo "$said" >&2; false ;; esac
+    fi || die "her model's download failed (see above). Check your internet connection, then run the same line again."
 fi
 
 menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications/gomihyu.desktop"

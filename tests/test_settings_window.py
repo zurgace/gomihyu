@@ -67,11 +67,13 @@ assert sw.check_token("good-token")[1] == "Couldn't reach Discord: check the int
 sw.DISCORD_APP = URL + "/api/v10/applications/@me"
 
 # Ollama: answering with her model (an untagged name is :latest), without it, not answering.
-assert sw.ollama_status(URL + "/api/chat", "gemma4:e4b") == (True, "Ollama is running and has her model (gemma4:e4b).")
+ollama = lambda url, model: sw.ollama_status(url + "/api/chat", model, "gemma4:e4b")
+assert ollama(URL, "gemma4:e4b") == (True, "Ollama is running and has her model (gemma4:e4b).")
 TAGS["models"].append({"name": "gomi-bolt:latest"})
-assert sw.ollama_status(URL + "/api/chat", "gomi-bolt")[0] is True
-assert sw.ollama_status(URL + "/api/chat", "llama9") == (False, "Her model isn't downloaded: run the installer again.")
-assert sw.ollama_status("http://127.0.0.1:9/api/chat", "gemma4:e4b") == (False, "Ollama isn't running: open Ollama.")
+assert ollama(URL, "gomi-bolt")[0] is True
+assert ollama(URL, "llama9") == (False, "Ollama doesn't have llama9. Gomi is made for gemma4:e4b: put that in "
+                                        "OLLAMA_MODEL under Advanced settings.")
+assert ollama("http://127.0.0.1:9", "gemma4:e4b") == (False, "Ollama isn't running: open Ollama.")
 
 # Numbers are checked the way bot.py reads them at start: stricter would refuse a good value, looser save one that
 # stops her.
@@ -205,4 +207,10 @@ TAGS["models"] = [{"name": "gemma4:e4b"}]
 missing.recheck.click()
 assert wait_for(lambda: missing.loaded.text() == "She's loaded entirely on the graphics card.")
 assert missing.recheck.isHidden()
+# another model: steered back to hers; put back and saved, Check again asks about that one
+env.write_text(env.read_text().replace("OLLAMA_MODEL=gemma4:e4b", "OLLAMA_MODEL=llama9"))
+custom = sw.SettingsWindow(); custom.show()
+assert wait_for(lambda: "doesn't have llama9" in custom.ollama.text()), custom.ollama.text()
+custom.fields["OLLAMA_MODEL"].setText("gemma4:e4b"); custom.save_button.click(); custom.recheck.click()
+assert wait_for(lambda: custom.ollama.text() == "Ollama is running and has her model (gemma4:e4b)."), custom.ollama.text()
 print("SETTINGS WINDOW TESTS PASSED")

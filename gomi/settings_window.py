@@ -112,8 +112,9 @@ def check_token(token: str) -> tuple[bool, str, str | None]:
     return True, f"That's {name}: ready.", app.get("id")
 
 
-def ollama_status(url: str, model: str) -> tuple[bool, str]:
-    """Whether Ollama answers and has her model."""
+def ollama_status(url: str, model: str, made_for: str) -> tuple[bool, str]:
+    """Whether Ollama answers and has her model. made_for: the one the installer downloads, the only one recommended
+    (the user, Dec 22: steer people to it; whoever picks another figures that out themselves)."""
     try:
         with urllib.request.urlopen(url.split("/api/")[0] + "/api/tags", timeout=5) as response:
             names = {listed.get("name") for listed in json.load(response).get("models", [])}
@@ -121,6 +122,9 @@ def ollama_status(url: str, model: str) -> tuple[bool, str]:
         return False, "Ollama isn't running: open Ollama."
     if model in names or f"{model}:latest" in names:
         return True, f"Ollama is running and has her model ({model})."
+    if model != made_for:
+        return False, (f"Ollama doesn't have {model}. Gomi is made for {made_for}: put that in OLLAMA_MODEL under "
+                       "Advanced settings.")
     return False, "Her model isn't downloaded: run the installer again."
 
 
@@ -204,18 +208,18 @@ class SettingsWindow(QWidget):
         self.ollama, self.recheck = wrapped("Asking Ollama…"), QPushButton("Check again")
         self.recheck.hide()
         layout.addWidget(box("Ollama", self.ollama, self.recheck))
-        url, model, num_ctx = setting("OLLAMA_URL"), setting("OLLAMA_MODEL"), setting("OLLAMA_NUM_CTX")
+        ollama = lambda: (setting("OLLAMA_URL"), setting("OLLAMA_MODEL"))  # as last saved, so Check again sees a change
 
         def ask_ollama():
             self.recheck.hide()
-            self.later.run(lambda: ollama_status(url, model), answered)
+            self.later.run(lambda: ollama_status(*ollama(), defaults["OLLAMA_MODEL"]), answered)
 
         def answered(status):
             say(self.ollama, status[1], GREEN if status[0] else RED)
             self.recheck.setVisible(not status[0])
             if status[0]:  # loading her takes a few seconds
                 say(self.loaded, "Loading her to see how she fits on the graphics card…")
-                self.later.run(lambda: gpu.loaded_verdict(url, model, int(num_ctx)),
+                self.later.run(lambda: gpu.loaded_verdict(*ollama(), int(setting("OLLAMA_NUM_CTX"))),
                                lambda fit: say(self.loaded, fit[1], GREEN if fit[0] else ORANGE))
 
         self.recheck.clicked.connect(ask_ollama)

@@ -41,7 +41,8 @@ her memory and diary, and your blocked words are kept. **Removing:** the install
 The first time, a window opens instead of her. Top to bottom:
 - **Graphics card**: whether she fits. Once Ollama has her, it also says whether all of her loaded onto the card
   (`gomi/gpu.py`; a card short of about 6 GB still runs her, partly on the processor, much slower).
-- **Ollama**: whether it's running and has her model; a red line says what to do.
+- **Ollama**: whether it's running and has her model; a red line says what to do. She's made for `gemma4:e4b`: with
+  another `OLLAMA_MODEL` you're on your own.
 - **Discord**: press **Open the Discord Developer Portal**, then **New Application**. On the **Bot** tab press
   **Reset Token** and copy the token, switch on **Message Content Intent**, then **Save Changes**. Paste the token,
   press **Check** (it asks Discord who the bot is), then **Invite her to your server**. **Start Gomi** works once the

@@ -93,8 +93,15 @@ try {
     }
     if (-not ((Invoke-RestMethod 'http://127.0.0.1:11434/api/tags').models | Where-Object { $_.name -eq $Model })) {
         Say "Downloading her model, $Model. It's big, so this takes a while ..."
-        & $Ollama pull $Model
-        if ($LASTEXITCODE) { throw "her model's download failed. Check your internet connection, then run the same line again." }
+        if (Test-Path $Ollama) {
+            & $Ollama pull $Model
+            if ($LASTEXITCODE) { throw "her model's download failed (see above). Check your internet connection, then run the same line again." }
+        } else {  # Ollama in Docker has no ollama.exe here, only its web API
+            Say "(No progress shows until it's done: Ollama runs without its program here, as in Docker.)"
+            $ask = ConvertTo-Json @{ model = $Model; stream = $false }
+            $said = try { Invoke-RestMethod -Method Post 'http://127.0.0.1:11434/api/pull' -Body $ask } catch { $_ }
+            if ($said.status -ne 'success') { throw "her model's download failed ($said). Check your internet connection, then run the same line again." }
+        }
     }
 
     $ico = Join-Path $Dir 'gomi.ico'  # outside app\, which an update empties

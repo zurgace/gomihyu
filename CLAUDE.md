@@ -79,8 +79,9 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
 - Installing is for people who aren't technical (the user, Dec 11: "tech newbs", "low attention span", "want
   to play with it as soon as possible"): one line per OS, then the setup window; nothing to read first. The
   VRAM need is measured, not guessed from a card's name: 4.3 GiB in use on the 2070 (Ollama says 3.2), so
-  `gpu.py` warns under 6 GB. AI-Melee installs separately; the two meet in `~/.local/share/gomihyu` (the outbox,
-  and `gomi.json`, her Ollama settings, written at each start), so either can come first.
+  `gpu.py` warns under 6 GB. `gemma4:e4b` is the only model recommended to them (the user, Dec 22: whoever picks
+  another figures that out themselves). AI-Melee installs separately; the two meet in `~/.local/share/gomihyu`
+  (the outbox, and `gomi.json`, her Ollama settings, written at each start), so either can come first.
 
 ## Open / to watch
 - Models compared Nov 17 (`tools/chat_check.py`, made-up chats, one judge): `gomi-bolt` thinking on did
@@ -109,6 +110,8 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
   yet (its side: `gomi_brain.py`, fall back to it when `GOMI_*` are unset). A GNOME without the AppIndicator
   extension shows no tray icon. Her custom emoji exist only on the user's server: elsewhere reactions skip
   them, but the slur stand-in posts the text `:goonerstare:`.
+- `requirements.txt` sets only minimum versions (the user, Dec 22: "something to look out for"): if new installs
+  break after a library update, cap that library there.
 - Live tuning: the `Read ... react n/10` / `Interest n/10` log lines → the thresholds, then `chime.py`'s
   anchors; `data/logs/` keeps every run's since Nov 24. Nov 23 at 8/8: 42 reads, interest 5-8 (half 7,
   never 9-10), 6 chime-ins in 12 hours. The run before, probably still at 6, chimed in 3 times in 3
