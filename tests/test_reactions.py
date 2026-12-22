@@ -18,7 +18,7 @@ NS = types.SimpleNamespace
 # --- parsing and the prompt
 opts = {"🥺": "cute", "🙄": "eye-roll", "kekpoint": "fail"}
 R = chime.parse_room
-assert R('{"read": "  rex  shows his cat ", "interest": 3, "react": 9, "emoji": "🥺"}', opts) == ("rex shows his cat", 3, 9, "🥺")
+assert R('{"read": "  vex  shows his cat ", "interest": 3, "react": 9, "emoji": "🥺"}', opts) == ("vex shows his cat", 3, 9, "🥺")
 assert R('{"interest": 3, "react": 14}', opts).react == 10 and R('{"react": "high"}', opts).react is None
 assert R('{"react": 7.6, "emoji": "🥺"}', opts)[2:] == (8, "🥺") and R('{"react": true}', opts).react is None
 assert R('{"interest": NaN, "react": 1e999}', opts) == ("", None, None, None)
@@ -31,11 +31,11 @@ f = chime.room_format(opts)
 assert f["properties"]["emoji"]["enum"] == ["🥺", "🙄", "kekpoint", "none"] and f["required"] == ["read", "interest", "react", "emoji"]
 assert f["properties"]["react"] == {"type": "integer", "minimum": 0, "maximum": 10} == f["properties"]["interest"]
 m = chime.room_messages(["kaz0: look at my cat [image: a fluffy cat]"], opts, ["lowercase bursts", "lots of lmao"],
-                        "kaz0", "rexmode", ["🙄"])
+                        "kaz0", "vexwave", ["🙄"])
 assert "secretly soft: cute things and kindness fluster her" in m[0]["content"]
 assert "How people in this server talk: lowercase bursts / lots of lmao" in m[0]["content"]
 u = m[1]["content"]
-assert "kaz0: look at my cat [image: a fluffy cat]\n\nThe last message is from kaz0, replying to rexmode." in u
+assert "kaz0: look at my cat [image: a fluffy cat]\n\nThe last message is from kaz0, replying to vexwave." in u
 assert "She just reacted with 🙄, so not those again." in u and "- 🥺: cute" in u and "- none: no reaction" in u
 assert "not just her usual attitude" in u
 assert "3. react: how much it gets a reaction out of her, from 0 to 10. A different question from interest" in u
@@ -60,7 +60,7 @@ async def handler(request):
 rooms = lambda: [c for c in calls if "interest" in c.get("format", {}).get("properties", {})]
 replies = lambda: [c for c in calls if "format" not in c and not c["messages"][-1].get("images")]
 ME = NS(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
-KAZ = NS(id=6, name="kaz0", display_name="Kaz", bot=False); REX = NS(id=5, name="rexmode", display_name="REX", bot=False)
+KAZ = NS(id=6, name="kaz0", display_name="Kaz", bot=False); VEX = NS(id=5, name="vexwave", display_name="VEX", bot=False)
 ids = itertools.count(1000)
 class Post:
     def __init__(self, ch, author, content, attachments=(), reference=None):
@@ -84,10 +84,10 @@ async def main():
     ch = Channel(1)
 
     # a cat picture on its own: she sees it and reacts to what's in it, from the one read
-    room["answer"] = answer("rex shows off his cat", 2, "🥺"); calls.clear()
-    post = await say(ch, REX, "", attachments=[NS(content_type="image/png", url="http://127.0.0.1:8761/cat.png")])
+    room["answer"] = answer("vex shows off his cat", 2, "🥺"); calls.clear()
+    post = await say(ch, VEX, "", attachments=[NS(content_type="image/png", url="http://127.0.0.1:8761/cat.png")])
     assert post.reactions == ["🥺"] and len(rooms()) == 1 and not replies()
-    assert "rexmode: [image: A fluffy grey cat looking up]" in rooms()[0]["messages"][1]["content"]
+    assert "vexwave: [image: A fluffy grey cat looking up]" in rooms()[0]["messages"][1]["content"]
 
     # no 🙄🙄🙄: her last two picks are taken out of the options
     room["answer"] = lambda enum, content: json.dumps({"read": "x", "interest": 1, "react": 8,
@@ -109,7 +109,7 @@ async def main():
     post = await say(ch, KAZ, "what should we play this weekend")
     assert post.reactions == [] and ch.sent == ["a reply"] and len(rooms()) == 1
     room["answer"] = answer("chatter", 2, "none"); calls.clear()
-    post = await say(ch, REX, "ok i'll grab the charger then"); assert post.reactions == [] and ch.sent == ["a reply"]
+    post = await say(ch, VEX, "ok i'll grab the charger then"); assert post.reactions == [] and ch.sent == ["a reply"]
     bot.REACT_TO_CHAT = False; room["answer"] = answer("kaz flexes", 3, "🔥"); calls.clear()
     post = await say(ch, KAZ, "just hit diamond rank finally"); assert post.reactions == [] and not replies()
     bot.REACT_TO_CHAT = True
@@ -117,10 +117,10 @@ async def main():
     # the read knows who a Discord reply is to, and the server's vibe
     bot.diary.set_vibe(["everyone types in lowercase"], "2026-09-29")
     room["answer"] = answer("x", 1, "none"); calls.clear()
-    target = Post(ch, REX, "nobody asked")
+    target = Post(ch, VEX, "nobody asked")
     await say(ch, KAZ, "you did though, twice", reference=NS(resolved=target, message_id=target.id))
     u = rooms()[0]
-    assert "The last message is from kaz0, replying to rexmode." in u["messages"][1]["content"]
+    assert "The last message is from kaz0, replying to vexwave." in u["messages"][1]["content"]
     assert "How people in this server talk: everyone types in lowercase" in u["messages"][0]["content"]
 
     # echoing an emoji-only post keeps working, even several times in a row
@@ -142,14 +142,14 @@ async def main():
     # she only reacts to what gets a rise out of her: react >= REACT_THRESHOLD (8), whatever the interest
     bot.recent_reactions.clear(); ch3 = Channel(3)
     room["answer"] = answer("a meh cat pic", 1, "🥺", react=6); calls.clear()
-    post = await say(ch3, REX, "", attachments=[NS(content_type="image/png", url="http://127.0.0.1:8761/cat.png")])
+    post = await say(ch3, VEX, "", attachments=[NS(content_type="image/png", url="http://127.0.0.1:8761/cat.png")])
     assert post.reactions == [] and len(rooms()) == 1 and not replies()      # a picture below 8: nothing at all
-    room["answer"] = answer("rex's cat in a tiny hat", 1, "🥺", react=8); calls.clear()
-    post = await say(ch3, REX, "", attachments=[NS(content_type="image/png", url="http://127.0.0.1:8761/hat.png")])
+    room["answer"] = answer("vex's cat in a tiny hat", 1, "🥺", react=8); calls.clear()
+    post = await say(ch3, VEX, "", attachments=[NS(content_type="image/png", url="http://127.0.0.1:8761/hat.png")])
     assert post.reactions == ["🥺"]
     for react, want in [(7, []), (10, ["💀"])]:                              # chat she doesn't answer
-        room["answer"] = answer("kaz roasting rex", 4, "💀", react=react); calls.clear()
-        post = await say(ch3, KAZ, f"rex really said that with his whole chest {react}")
+        room["answer"] = answer("kaz roasting vex", 4, "💀", react=react); calls.clear()
+        post = await say(ch3, KAZ, f"vex really said that with his whole chest {react}")
         assert post.reactions == want and not replies(), (react, post.reactions)
     room["answer"] = answer("x", 2, "💀", react=None); calls.clear()        # no score said: no reaction
     post = await say(ch3, KAZ, "lmaooo"); assert post.reactions == []
@@ -161,8 +161,8 @@ async def main():
     post = await say(ch3, KAZ, "wow"); assert post.reactions == []
     # one she chimes in on: the reply AND the reaction, if it got a rise out of her (REACT_WHEN_REPLYING)
     assert bot.REACT_WHEN_REPLYING is True
-    room["answer"] = answer("rex calls her AI dumb, she's insulted", 9, "💢", react=10); calls.clear()
-    post = await say(ch3, REX, "been feeding it my old vods but the ai is still kinda dumb")
+    room["answer"] = answer("vex calls her AI dumb, she's insulted", 9, "💢", react=10); calls.clear()
+    post = await say(ch3, VEX, "been feeding it my old vods but the ai is still kinda dumb")
     assert post.reactions == ["💢"] and ch3.sent == ["a reply"] and len(rooms()) == 1
     room["answer"] = answer("big question", 9, "👀", react=7); calls.clear()
     post = await say(ch3, KAZ, "wait who's hosting friday then")

@@ -36,7 +36,7 @@ cases = [
     ("@Gomihyu rememberance day is soon", M, None),
     ("Gomihyus remember that x", False, None),
     # her nickname, and a few words before her name
-    ("ok then gomi remember that Yuzuki's nickname is Yuzu", False, "Yuzuki's nickname is Yuzu"),
+    ("ok then gomi remember that Zephyr's nickname is Zeph", False, "Zephyr's nickname is Zeph"),
     ("gomi remember that i like tea", False, "i like tea"),
     ("lol ok so gomi, don't forget i owe kaz 5 bucks", False, "i owe kaz 5 bucks"),
     ("we should all remember that gomi is dumb", False, None),     # her name too far in

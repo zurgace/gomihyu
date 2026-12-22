@@ -25,14 +25,14 @@ async def fake(request):
     return web.json_response({"message": {"role": "assistant", "content": "smash, obviously.",
                                           **({"thinking": THOUGHT} if thinks else {})}, "done_reason": "stop"})
 ME = types.SimpleNamespace(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
-REX = types.SimpleNamespace(id=5, name="rexmode", display_name="REX MODE", bot=False)
+VEX = types.SimpleNamespace(id=5, name="vexwave", display_name="VEX WAVE", bot=False)
 class Channel:
     id, guild, sent = 12, None, []
     @asynccontextmanager
     async def typing(self): yield
     async def send(self, text): self.sent.append(text)
 ch = Channel()
-msg = lambda c, mentions=(): types.SimpleNamespace(author=REX, channel=ch, guild=None, content=c, mentions=list(mentions),
+msg = lambda c, mentions=(): types.SimpleNamespace(author=VEX, channel=ch, guild=None, content=c, mentions=list(mentions),
                                                    role_mentions=[], channel_mentions=[], attachments=[], stickers=[])
 async def main():
     app = web.Application(); app.router.add_post("/api/chat", fake)

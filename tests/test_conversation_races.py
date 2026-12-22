@@ -186,8 +186,8 @@ async def pending_shape():
 
 async def pending_pings():
     ch = Channel()
-    bot.handles['rex'] = 5
-    calls, started, release = model(['Hello there.', '@Mira, four. @Sol, six. Ask @Rex about the next round.'])
+    bot.handles['vex'] = 5
+    calls, started, release = model(['Hello there.', '@Mira, four. @Sol, six. Ask @Vex about the next round.'])
     first = asyncio.create_task(bot.on_message(Post(ch, SOL, 'gomi hello')))
     await wait(started)
     await bot.on_message(Post(ch, MIRA, 'gomi what is two plus two?'))

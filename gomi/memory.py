@@ -7,8 +7,8 @@ of the message verbatim against its author's Discord ID. Her own notes ("learned
 the diary, each checked against the words it came from.
 
 Nicknames are stored against the person they belong to, not whoever said them, so she can
-use them whenever that person is around: "call me Rex", "my nickname is Rex",
-"Yuzuki's nickname is Yuzu", "call @yuzuki Yuzu".
+use them whenever that person is around: "call me Vex", "my nickname is Vex",
+"Zephyr's nickname is Zeph", "call @zephyr Zeph".
 """
 
 import json
@@ -27,12 +27,12 @@ TRIGGER = re.compile(r"^(?:pl(?:ease|s|z)\s+)?(?:remember|don'?t\s+forget|do\s+n
 # "remember when we...?" / "remember what I said?" are questions, not facts to store
 NOT_A_FACT = re.compile(r"^(?:when|what|who|how|why|where|the\s+time)\b|\?\s*$", re.IGNORECASE)
 
-# A nickname runs to the end of its clause: "Yuzuki's nickname is Yuzu and ..." -> "Yuzu".
+# A nickname runs to the end of its clause: "Zephyr's nickname is Zeph and ..." -> "Zeph".
 _NICK = r"(?P<nick>[^,.;!?\n]+?)(?=\s+(?:and|from now on|please|pls|plz)\b|[,.;!?\n]|$)"
 NICKNAME_STATEMENTS = [
-    re.compile(rf"\bcall\s+(?P<who>me|@?[\w.]+)\s+{_NICK}", re.IGNORECASE),                   # call me Rex
-    re.compile(rf"\b(?P<who>my)\s+nick(?:name)?\s+is\s+{_NICK}", re.IGNORECASE),               # my nickname is Rex
-    re.compile(rf"(?<![\w@.])(?P<who>@?[\w.]+?)['’]s\s+nick(?:name)?\s+is\s+{_NICK}", re.IGNORECASE),  # Yuzu's...
+    re.compile(rf"\bcall\s+(?P<who>me|@?[\w.]+)\s+{_NICK}", re.IGNORECASE),                   # call me Vex
+    re.compile(rf"\b(?P<who>my)\s+nick(?:name)?\s+is\s+{_NICK}", re.IGNORECASE),               # my nickname is Vex
+    re.compile(rf"(?<![\w@.])(?P<who>@?[\w.]+?)['’]s\s+nick(?:name)?\s+is\s+{_NICK}", re.IGNORECASE),  # Zeph's...
 ]
 # "call me later", "call me when you're free" aren't nicknames
 NOT_A_NICKNAME = re.compile(r"^(?:later|back|when|if|by|out|tomorrow|tonight|now|soon|sometime|maybe|anytime|"

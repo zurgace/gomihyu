@@ -28,15 +28,15 @@ def add(author, text, dt=30, **kw):
 add("kaz0", "who wants to play smash tonight")
 A = add("Gomihyu", "me, obviously. prepare to lose.")
 log.append({"id": None, "time": _t[0] + 5, "kind": "reaction", "to": A["id"], "author": "kaz0", "text": "😂", "channel": "#general"})
-add("rexmode", "i'm down after 9")
+add("vexwave", "i'm down after 9")
 B = add("Gomihyu", "9 it is. bring snacks.")
 add("kaz0", "you don't even eat lmao", reply_to=B["id"], dt=400)       # a laugh in a reply, even 6+ min later
 C = add("Gomihyu", "i eat souls, which is way more filling.")
-add("rexmode", "LMAO")
+add("vexwave", "LMAO")
 D = add("Gomihyu", "anyway smash is a game of pure intellect.")
 add("kaz0", "gomi you are so full of it")
 E = add("Gomihyu", "fox is the most honorable character.")
-add("rexmode", "stfu gomi lmao")                                       # a put-down: doesn't count
+add("vexwave", "stfu gomi lmao")                                       # a put-down: doesn't count
 F = add("Gomihyu", "nobody asked me but whatever.")
 add("kaz0", "anyway", dt=60)                                         # nothing that lands
 G = add("Gomihyu", "I won the match, as foretold.", about="melee")
@@ -61,7 +61,7 @@ for feedback in ["gomi you type way too much to get your point across", "gomi yo
                  "lmao not what I asked", "you are repeating yourself lol"]:
     entries = [msg("kaz0", "what do you think"), msg("Gomihyu", "an unnecessary speech goes here")]
     reply = entries[-1]
-    entries += [msg("rexmode", feedback, reply_to=reply["id"]),
+    entries += [msg("vexwave", feedback, reply_to=reply["id"]),
                 msg("kaz0", "😂", kind="reaction", to=reply["id"])]
     assert not meld.landed_replies(entries), feedback
 for feedback, linked, is_bot in [("gomi really", False, False), ("what do you mean", True, False),
@@ -77,28 +77,28 @@ for reaction, is_bot, accepted in [("💢", False, False), ("<:goonerstare:123>"
     assert bool(meld.landed_replies(entries)) == accepted, reaction
 # A laugh replying to another human doesn't endorse Gomi's intervening message.
 entries = [msg("kaz0", "a funny story"), msg("Gomihyu", "a pointless interruption")]
-entries.append(msg("rexmode", "lmao", reply_to=entries[0]["id"]))
+entries.append(msg("vexwave", "lmao", reply_to=entries[0]["id"]))
 assert not meld.landed_replies(entries)
 # A quote isn't feedback, and it isn't the reply author's training target.
 entries = [msg("kaz0", "a funny story"), msg("Gomihyu", "lol I made that up")]
-entries.append(msg("rexmode", "what is that supposed to mean", reply_to=entries[-1]["id"],
+entries.append(msg("vexwave", "what is that supposed to mean", reply_to=entries[-1]["id"],
                    context='[reply to Gomihyu: "lol I made that up"] what is that supposed to mean'))
 assert not meld.landed_replies(entries)
 assert meld.voice_examples(entries)[-1]["reply"] == "what is that supposed to mean"
 
 # --- voice_examples
-v = [msg("kaz0", "who's up for smash tonight", 30), msg("rexmode", "i am down after nine", 30),
-     msg("rexmode", "gonna eat first though", 20),                       # same person again: a burst
+v = [msg("kaz0", "who's up for smash tonight", 30), msg("vexwave", "i am down after nine", 30),
+     msg("vexwave", "gonna eat first though", 20),                       # same person again: a burst
      msg("kaz0", "ok", 30),                                              # too short
-     msg("rexmode", "gomi you coming too or what", 30),                  # about her
+     msg("vexwave", "gomi you coming too or what", 30),                  # about her
      msg("kaz0", "https://tenor.com/a.gif", 30),                          # a link
      msg("Gomihyu", "I shall grace you with my presence", 30),
      msg("kaz0", "can't wait to beat you both", 30),
-     msg("rexmode", "that's what you said last week", 3000)]             # too long after
+     msg("vexwave", "that's what you said last week", 3000)]             # too long after
 assert [e["reply"] for e in meld.voice_examples(v)] == ["i am down after nine", "can't wait to beat you both"]
 assert meld.voice_examples(v)[1]["history"][-1] == ["Gomihyu", "I shall grace you with my presence"]
 v = [msg("kaz0", "who's up for smash tonight"), msg("Doumi", "I am up for that", bot=True),
-     msg("rexmode", "bring your controller then")]
+     msg("vexwave", "bring your controller then")]
 assert [e["reply"] for e in meld.voice_examples(v)] == ["bring your controller then"]
 assert meld.voice_examples(v)[0]["history"][-1] == ["Doumi", "I am up for that"]
 
@@ -148,7 +148,7 @@ async def fake(request):
     return web.json_response({"message": {"content": f"reply number {len(calls)} here"}, "done_reason": "stop"})
 ME = types.SimpleNamespace(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
 KAZ = types.SimpleNamespace(id=6, name="kaz0", display_name="Kaz", bot=False)
-REX = types.SimpleNamespace(id=5, name="rexmode", display_name="REX MODE", bot=False)
+VEX = types.SimpleNamespace(id=5, name="vexwave", display_name="VEX WAVE", bot=False)
 GUILD = types.SimpleNamespace(emojis=[])
 pid = itertools.count(1000)
 class Post:
@@ -178,11 +178,11 @@ async def main():
     r = web.AppRunner(app); await r.setup(); await web.TCPSite(r, "127.0.0.1", 8765).start()
     for n in range(5):
         await say(KAZ, f"smash tonight or what, round {n}")
-        await say(REX, f"yeah after nine works for me, round {n}")
+        await say(VEX, f"yeah after nine works for me, round {n}")
     hers = [p for p in gen.posts if p.author is ME]
     await bot.on_raw_reaction_add(reaction(hers[0], KAZ, "😂"))          # a reaction on her post: logged
     await bot.on_raw_reaction_add(reaction(hers[0], ME, "😈"))           # her own: not
-    await bot.on_raw_reaction_add(reaction(gen.posts[0], REX, "👍", author_id=6))   # on someone else's post: not
+    await bot.on_raw_reaction_add(reaction(gen.posts[0], VEX, "👍", author_id=6))   # on someone else's post: not
     await bot.on_raw_reaction_add(reaction(hers[1], types.SimpleNamespace(id=77, name="dyno"), "⭐", is_bot=True))  # a bot: not
     await say(KAZ, "you are unhinged tonight lmao", reply_to=hers[2])    # a positive Discord reply to her
     entries = bot.chat_log.read(10, reactions=True)
@@ -213,7 +213,7 @@ async def main():
     assert not [c for c in calls if c.get("format") == meld.VIBE_FORMAT] and len(bot.earned) == 2
     # an unusable vibe answer keeps the old note
     for n in range(6):
-        await say(KAZ, f"another message number {n}"); await say(REX, f"and a reply number {n}")
+        await say(KAZ, f"another message number {n}"); await say(VEX, f"and a reply number {n}")
     mode["vibe"] = lambda body: "garbage"; await bot.write_diary("junk")
     assert bot.diary.vibe() == ["everyone lives for smash nights", "short lowercase messages"]
 
@@ -237,7 +237,7 @@ shutil.copy(REPO / "finetuning" / "gomihyu_seed.jsonl", repo / "finetuning" / "g
 (repo / ".env").write_text("CHAT_LOG_DIR=logs_here\nEARNED_FILE=earned_here.jsonl\nMELD_ANCHOR=0.3\n")
 cl = ChatLog(repo / "logs_here"); tt = time.time() - 3600
 for n in range(1000):  # enough for the anchor runs' 886
-    cl.add(10 + n % 3, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "rexmode", f"server message number {n} here", when=tt + n)
+    cl.add(10 + n % 3, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "vexwave", f"server message number {n} here", when=tt + n)
 (repo / "earned_here.jsonl").write_text("".join(json.dumps({"id": n, "history": [["kaz0", "hi"]],
     "history_meta": [{"id": 1, "text": "hi", "addressed": False, "bot": False}], "answered_requests": [],
     "reply": f"landed {n} yes", "real": True}) + "\n" for n in range(10)))
@@ -259,11 +259,11 @@ for run, want_server in [(1, 165), (2, 198), (3, 235), (6, 384), (11, 896), (14,
     assert all(row["messages"][-1]["role"] == "assistant" and "How people" not in row["messages"][0]["content"]
                and "made-up chats" not in row["messages"][0]["content"] for row in rows)
 (repo / "finetuning" / "train.jsonl").unlink()
-shutil.rmtree(repo / "logs_here"); ChatLog(repo / "logs_here").add(1, "#c", 1, 5, "rexmode", "just one line here", when=tt)
+shutil.rmtree(repo / "logs_here"); ChatLog(repo / "logs_here").add(1, "#c", 1, 5, "vexwave", "just one line here", when=tt)
 out, rows = build("--meld", "--run", "11")
 assert len(rows) == 394 and "97% persona (aimed for 30%)" in out, out                  # short on server data: says so
 for n in range(1000):
-    cl.add(10 + n % 3, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "rexmode", f"server message number {n} here", when=tt + n)
+    cl.add(10 + n % 3, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "vexwave", f"server message number {n} here", when=tt + n)
 out, rows = build("--meld", "--run", "1", "--persona-share", "0.5")
 assert len(rows) == 768
 _, a = build("--meld", "--run", "2"); _, b = build("--meld", "--run", "2"); assert a == b      # same run, same data

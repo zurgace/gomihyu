@@ -210,7 +210,7 @@ unanswered = defaultdict(list)
 bot_turns = defaultdict(int)
 # A newer turn must wait for descriptions already in progress before consuming picture questions.
 pending_vision = defaultdict(set)
-# lowercase Discord handle or display name -> user id, for real pings and for "Yuzuki's nickname is..."
+# lowercase Discord handle or display name -> user id, for real pings and for "Zephyr's nickname is..."
 handles = {}
 # user id -> display name, for everyone seen
 display_names = {}

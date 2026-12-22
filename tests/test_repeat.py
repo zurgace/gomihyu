@@ -20,7 +20,7 @@ async def fake(request):
     return web.json_response({"message": {"content": out}, "done_reason": "stop"})
 
 ME = types.SimpleNamespace(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
-REX = types.SimpleNamespace(id=7, name="rexmode", display_name="rexmode", bot=False)
+VEX = types.SimpleNamespace(id=7, name="vexwave", display_name="vexwave", bot=False)
 class Channel:
     id, sent = 5, []
     @asynccontextmanager
@@ -28,7 +28,7 @@ class Channel:
     async def send(self, text): self.sent.append(text)
 ch = Channel()
 def msg(content, mentions=()):
-    return types.SimpleNamespace(author=REX, channel=ch, content=content, mentions=list(mentions), role_mentions=[], channel_mentions=[], attachments=[], stickers=[], guild=None)
+    return types.SimpleNamespace(author=VEX, channel=ch, content=content, mentions=list(mentions), role_mentions=[], channel_mentions=[], attachments=[], stickers=[], guild=None)
 
 async def main():
     app = web.Application(); app.router.add_post("/api/chat", fake)
@@ -38,7 +38,7 @@ async def main():
     await bot.on_message(msg("<@1> retard", [ME]))
     assert ch.sent == [R2] and len(requests) == 1 and requests[0]["options"] == {"num_ctx": 8192, "num_predict": 200}
 
-    outputs[:] = [R4, "Chill?! I was PERFECTLY chill. You're the one yelling, rexmode."]
+    outputs[:] = [R4, "Chill?! I was PERFECTLY chill. You're the one yelling, vexwave."]
     await bot.on_message(msg("chill"))                  # copies R2 -> one retry at temperature 1.0
     assert len(requests) == 3 and requests[2]["options"] == {"num_ctx": 8192, "num_predict": 200, "temperature": 1.0}, requests[2].get("options")
     assert ch.sent[-1].startswith("Chill?!")

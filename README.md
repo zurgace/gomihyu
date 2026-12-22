@@ -136,7 +136,7 @@ For working on her; the installer above does all of this.
 
 ## Memory and diary
 - "**gomi remember that** I hate cilantro" (or @mention her) stores it word for word (📝).
-  "gomi call me Rex" / "gomi Yuzuki's nickname is Yuzu" sets nicknames. Kept in `data/people.json`.
+  "gomi call me Vex" / "gomi Zephyr's nickname is Zeph" sets nicknames. Kept in `data/people.json`.
 - She logs the server's chat (`data/chatlogs/`, never DMs). At shutdown she writes her **diary**: a recap
   per channel (`data/diary.json`; her last 3 days go in her prompt) and notes on people (kept only if the
   words they're based on are that person's own, not a quote). A crash is caught up on at the next start.

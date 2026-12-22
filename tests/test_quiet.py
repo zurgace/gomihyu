@@ -38,7 +38,7 @@ async def fake(request):
 about = lambda c: c["messages"][1]["content"].split("\n\nThe last message is from")[0].splitlines()[-1]
 judged = lambda: [c for c in calls if "interest" in c.get("format", {}).get("properties", {}) and about(c) != "kaz0: lol"]
 ME = types.SimpleNamespace(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
-REX = types.SimpleNamespace(id=5, name="rexmode", display_name="REX MODE", bot=False)
+VEX = types.SimpleNamespace(id=5, name="vexwave", display_name="VEX WAVE", bot=False)
 KAZ = types.SimpleNamespace(id=6, name="kaz0", display_name="Kaz", bot=False)
 ids = itertools.count(1000)
 class Post:
@@ -61,16 +61,16 @@ async def say(ch, author, content, mentions=(), reply_to=None):
 async def main():
     app = web.Application(); app.router.add_post("/api/chat", fake)
     r = web.AppRunner(app); await r.setup(); await web.TCPSite(r, "127.0.0.1", 8767).start()
-    bot.owner_ids.clear(); bot.owner_ids.add(REX.id)
+    bot.owner_ids.clear(); bot.owner_ids.add(VEX.id)
     ch, other = Channel(1), Channel(2)
 
     # a non-owner can't: it's just a post to her
     await say(ch, KAZ, "gomi quiet mode"); assert not bot.quiet(1) and ch.hers() == ["reply 1"]
 
     # "gomi quiet mode": 🤫, no model call, not in her log
-    calls.clear(); cmd = await say(ch, REX, "gomi quiet mode")
+    calls.clear(); cmd = await say(ch, VEX, "gomi quiet mode")
     assert cmd.reactions == ["🤫"] and calls == [] and bot.quiet(1) and not bot.muted(1)
-    assert abs(bot.quiet_until[1] - (time.monotonic() + 30 * 60)) < 5 and "rexmode: gomi quiet mode" not in bot.history[1]
+    assert abs(bot.quiet_until[1] - (time.monotonic() + 30 * 60)) < 5 and "vexwave: gomi quiet mode" not in bot.history[1]
 
     # quiet: no chiming in (not even the interest call), no reply to sad news; the rest as usual
     calls.clear()
@@ -91,7 +91,7 @@ async def main():
     await asyncio.sleep(0.1); await say(ch, KAZ, "i vote mario kart"); await first
     assert ch.hers()[-1] == "reply 5" and len(ch.hers()) == 5
     first = asyncio.create_task(say(ch, KAZ, "gomi pick another"))
-    await asyncio.sleep(0.1); await say(ch, REX, "gomi answer me too"); await first
+    await asyncio.sleep(0.1); await say(ch, VEX, "gomi answer me too"); await first
     assert ch.hers()[-2:] == ["reply 6", "reply 7"]
     slow["v"] = 0
 
@@ -100,13 +100,13 @@ async def main():
     assert other.hers() == ["reply 8"] and len(judged()) == 1
 
     # mute and quiet mode replace each other; "unmute" / "quiet mode off" / "you can talk again" end either
-    await say(ch, REX, "gomi mute"); assert bot.muted(1) and not bot.quiet(1)
-    await say(ch, REX, "gomi quiet mode for an hour"); assert bot.quiet(1) and not bot.muted(1)
+    await say(ch, VEX, "gomi mute"); assert bot.muted(1) and not bot.quiet(1)
+    await say(ch, VEX, "gomi quiet mode for an hour"); assert bot.quiet(1) and not bot.muted(1)
     assert abs(bot.quiet_until[1] - (time.monotonic() + 3600)) < 5
-    cmd = await say(ch, REX, "gomi quiet mode off"); assert cmd.reactions == ["🔊"] and not bot.quiet(1)
-    await say(ch, REX, "gomi quiet mode until i say so"); assert bot.quiet_until[1] == float("inf")
-    await say(ch, REX, "gomi unmute"); assert not bot.quiet(1)
-    await say(ch, REX, "gomi mute"); cmd = await say(ch, REX, "gomi you can talk again")
+    cmd = await say(ch, VEX, "gomi quiet mode off"); assert cmd.reactions == ["🔊"] and not bot.quiet(1)
+    await say(ch, VEX, "gomi quiet mode until i say so"); assert bot.quiet_until[1] == float("inf")
+    await say(ch, VEX, "gomi unmute"); assert not bot.quiet(1)
+    await say(ch, VEX, "gomi mute"); cmd = await say(ch, VEX, "gomi you can talk again")
     assert cmd.reactions == ["🔊"] and not bot.muted(1)
 
     # back to normal: she chimes in again

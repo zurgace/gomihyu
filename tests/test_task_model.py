@@ -61,7 +61,7 @@ async def main():
     calls.clear()
     now = time.time()
     part = [{"author": "kaz0", "author_id": 6, "text": "i love this game so much", "time": now, "channel": "#general"},
-            {"author": "rexmode", "author_id": 5, "text": "same honestly its great", "time": now + 1, "channel": "#general"}]
+            {"author": "vexwave", "author_id": 5, "text": "same honestly its great", "time": now + 1, "channel": "#general"}]
     assert await bot.diary_entry(1, part)
     await bot.update_vibe([dict(e, kind="message") for e in part] * 6)
     assert [c["model"] for c in calls] == ["gemma4:e4b", "gemma4:e4b"], [c["model"] for c in calls]

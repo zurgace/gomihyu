@@ -8,7 +8,7 @@ import discord
 T = Path(os.environ["CHAT_LOG_DIR"]).parent
 OUT = T / "outbox"; OUT.mkdir()
 os.environ.update(DISCORD_BOT_TOKEN="fake", OLLAMA_URL="http://127.0.0.1:8764/api/chat", PEOPLE_FILE=str(T / "people.json"),
-                  MELEE_OUTBOX=str(OUT), MELEE_PLAYER="Rex")
+                  MELEE_OUTBOX=str(OUT), MELEE_PLAYER="Vex")
 sys.path.insert(0, REPO)
 from gomi import bot, melee
 from gomi.diary import parse_digest
@@ -25,21 +25,21 @@ event = {"version": 1, "kind": "match", "time": time.time(), "character": "Fox",
          "drill_result": {"drill": "recovery", "goal": "Recover high", "unit": "offstage deaths", "before": 3, "after": 2,
                           "verdict": "better", "text": "..."},
          "best_plan": None, "worst_plan": None, "record": {"matches": 10, "wins": 4, "matches_vs": 6, "wins_vs": 2}}
-f = melee.match_facts(event, "Rex")
-for part in ['as Fox against Rex, who played Falco, on Battlefield, and you LOST: you had 0 stocks left, Rex had 2.',
+f = melee.match_facts(event, "Vex")
+for part in ['as Fox against Vex, who played Falco, on Battlefield, and you LOST: you had 0 stocks left, Vex had 2.',
              'Right after the match you said: "This isn\'t over!"', "Your own review of the match: I got edgeguarded twice.",
              "What the match log says: lost 2 stocks offstage / won 35% of openings / took 90% from shine combos.",
              'This match you were practising "Recover high": offstage deaths went 3 -> 2 (better).',
-             'Next match you will work on: "Recover high and mix it up"', "Your record against Rex's Falco: 2 wins, 4 losses.",
+             'Next match you will work on: "Recover high and mix it up"', "Your record against Vex's Falco: 2 wins, 4 losses.",
              "Overall: 4 wins, 6 losses.", "What you've learned so far: shield less / recover high"]:
     assert part in f, (part, f)
 # no drill this match (AI-Melee writes None), and odd types don't crash it or print junk
-f = melee.match_facts(event | {"drill_result": None}, "Rex"); assert "practising" not in f
+f = melee.match_facts(event | {"drill_result": None}, "Vex"); assert "practising" not in f
 odd = event | {"stocks": 3, "notes": "one long string", "lessons": "also a string", "drill_result": "x", "record": [1, 2]}
-f = melee.match_facts(odd, "Rex")
-assert "you had 0 stocks left, Rex had 0." in f and "match log" not in f and "learned" not in f and "record" not in f.lower()
-f = melee.match_facts(event | {"drill_result": {"goal": "Tech more"}, "record": {"matches": "7", "wins": True, "matches_vs": 2}}, "Rex")
-assert 'practising "Tech more".' in f and "None" not in f and "Your record against Rex's Falco: 0 wins, 2 losses." in f
+f = melee.match_facts(odd, "Vex")
+assert "you had 0 stocks left, Vex had 0." in f and "match log" not in f and "learned" not in f and "record" not in f.lower()
+f = melee.match_facts(event | {"drill_result": {"goal": "Tech more"}, "record": {"matches": "7", "wins": True, "matches_vs": 2}}, "Vex")
+assert 'practising "Tech more".' in f and "None" not in f and "Your record against Vex's Falco: 0 wins, 2 losses." in f
 assert "Overall" not in f   # "7" as text: no junk line
 
 # --- read_outbox: a match whose time isn't a number is set aside, not retried forever

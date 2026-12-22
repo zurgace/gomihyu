@@ -20,14 +20,14 @@ async def fake(request):
     return web.json_response({"message": {"role": "assistant", "content": answers.pop(0) if answers else "smash, obviously."},
                               "done_reason": "stop"})
 ME = types.SimpleNamespace(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
-REX = types.SimpleNamespace(id=5, name="rexmode", display_name="REX MODE", bot=False)
+VEX = types.SimpleNamespace(id=5, name="vexwave", display_name="VEX WAVE", bot=False)
 class Channel:
     id, guild, sent = 12, None, []
     @asynccontextmanager
     async def typing(self): yield
     async def send(self, text): self.sent.append(text)
 ch = Channel()
-msg = lambda c: types.SimpleNamespace(author=REX, channel=ch, guild=None, content=c, mentions=[],
+msg = lambda c: types.SimpleNamespace(author=VEX, channel=ch, guild=None, content=c, mentions=[],
                                       role_mentions=[], channel_mentions=[], attachments=[], stickers=[])
 def shown(call):
     system = call["messages"][0]["content"]
@@ -52,7 +52,7 @@ async def main():
     assert len(first) == 8 and all(line[len("Gomihyu: "):] in {e["reply"] for e in bot.earned} for line in first)
     assert "Some real chats from this server" in calls[0]["messages"][0]["content"]
     assert "made-up" not in calls[0]["messages"][0]["content"]
-    assert calls[0]["messages"][1] == persona.build_messages(list(bot.history[12])[:-1], False, "rexmode", now=NOW)[1]
+    assert calls[0]["messages"][1] == persona.build_messages(list(bot.history[12])[:-1], False, "vexwave", now=NOW)[1]
     await bot.on_message(msg("and which stage do you want to play on after that one"))
     assert shown(calls[1]) != first
 
@@ -74,7 +74,7 @@ async def main():
     assert names == ["norimaki", "mintchoco", "kaz0", "sleepyfox", "jake.b", "Kaz", "Nori", "Mint"], names
     assert ") is in this server: never mention or @ them." in calls[0]["messages"][0]["content"]
     assert "Nobody in the made-up ones (x) is" in persona.format_examples([{"history": [["x", "hi"]], "reply": "yo"},
-        {"history": [["rexmode", "hi"]], "reply": "yo", "real": True, "answered_requests": [],
+        {"history": [["vexwave", "hi"]], "reply": "yo", "real": True, "answered_requests": [],
          "history_meta": [{"id": 1, "text": "hi", "addressed": False, "bot": False}]}])
     calls.clear(); answers[:] = ["Go bother @kaz0 about it.", "fine, I'll judge it myself."]
     await bot.on_message(msg("gomi who should i ask"))

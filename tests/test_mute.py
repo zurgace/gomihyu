@@ -39,7 +39,7 @@ async def fake(request):
     await asyncio.sleep(slow["v"])
     return web.json_response({"message": {"content": f"reply {next(replies)}"}, "done_reason": "stop"})
 ME = types.SimpleNamespace(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
-REX = types.SimpleNamespace(id=5, name="rexmode", display_name="REX MODE", bot=False)
+VEX = types.SimpleNamespace(id=5, name="vexwave", display_name="VEX WAVE", bot=False)
 KAZ = types.SimpleNamespace(id=6, name="kaz0", display_name="Kaz", bot=False)
 ids = itertools.count(1000)
 class Post:
@@ -64,17 +64,17 @@ async def say(ch, author, content, mentions=()):
 async def main():
     app = web.Application(); app.router.add_post("/api/chat", fake)
     r = web.AppRunner(app); await r.setup(); await web.TCPSite(r, "127.0.0.1", 8769).start()
-    bot.owner_ids.clear(); bot.owner_ids.add(REX.id)
+    bot.owner_ids.clear(); bot.owner_ids.add(VEX.id)
     ch, other = Channel(1, "general"), Channel(2, "memes")
 
     await say(ch, KAZ, "morning everyone, how are we"); assert ch.hers() == ["reply 1"]
 
     # "gomi mute": 🔇, default MUTE_MINUTES, no model call, the command isn't in her log
     calls.clear()
-    cmd = await say(ch, REX, "gomi mute")
+    cmd = await say(ch, VEX, "gomi mute")
     assert cmd.reactions == ["🔇"] and calls == [] and bot.muted(1)
     assert abs(bot.muted_until[1] - (time.monotonic() + 45 * 60)) < 5
-    assert "rexmode: gomi mute" not in bot.history[1]
+    assert "vexwave: gomi mute" not in bot.history[1]
 
     # muted: she follows the chat but says nothing, reacts to nothing, and 🤐s anyone talking to her
     calls.clear()
@@ -94,30 +94,30 @@ async def main():
     await say(other, KAZ, "anyone up for smash"); assert other.hers() == ["reply 2"]
 
     # owner commands still work while muted; "i'll mute you" is just chat (once she can talk)
-    cmd = await say(ch, REX, "gomi delete that"); assert cmd.reactions == ["🗑️"] and ch.hers() == []
-    cmd = await say(ch, REX, "gomi unmute")
-    assert cmd.reactions == ["🔊"] and not bot.muted(1) and "rexmode: gomi unmute" not in bot.history[1] and "kaz0: gomi unmute" in bot.history[1]
-    await say(ch, REX, "gomi i'll mute you if you keep going")
+    cmd = await say(ch, VEX, "gomi delete that"); assert cmd.reactions == ["🗑️"] and ch.hers() == []
+    cmd = await say(ch, VEX, "gomi unmute")
+    assert cmd.reactions == ["🔊"] and not bot.muted(1) and "vexwave: gomi unmute" not in bot.history[1] and "kaz0: gomi unmute" in bot.history[1]
+    await say(ch, VEX, "gomi i'll mute you if you keep going")
     assert ch.hers() == ["reply 3"] and bot.history[1][-1] == "Gomihyu: reply 3"
     assert "kaz0: elden ring dlc is peak honestly" in bot.history[1]     # what she missed is still in her log
 
     # a time: "for 10 minutes"; when it runs out she talks again
-    await say(ch, REX, "gomi mute for 10 minutes")
+    await say(ch, VEX, "gomi mute for 10 minutes")
     assert abs(bot.muted_until[1] - (time.monotonic() + 600)) < 5
     await say(ch, KAZ, "hello?"); assert ch.hers() == ["reply 3"]
     bot.muted_until[1] = time.monotonic() - 1                            # ...ten minutes later
     await say(ch, KAZ, "hello??"); assert ch.hers() == ["reply 3", "reply 4"]
 
     # "until i say so": no end
-    await say(ch, REX, "gomi mute until i say so"); assert bot.muted_until[1] == math.inf and bot.muted(1)
-    await say(ch, REX, "gomi unmute")
+    await say(ch, VEX, "gomi mute until i say so"); assert bot.muted_until[1] == math.inf and bot.muted(1)
+    await say(ch, VEX, "gomi unmute")
 
     # muted while she's writing: the reply isn't sent or logged, and no follow-up comes
     slow["v"] = 0.3; calls.clear()
     first = asyncio.create_task(say(ch, KAZ, "what should we play tonight"))
     await asyncio.sleep(0.1)
     await say(ch, KAZ, "something co-op maybe")                        # would be owed a follow-up
-    await say(ch, REX, "@Gomihyu mute", [ME])
+    await say(ch, VEX, "@Gomihyu mute", [ME])
     await first
     assert ch.hers() == ["reply 3", "reply 4"] and len(calls) == 1
     assert not any(line.startswith("Gomihyu: reply 5") for line in bot.history[1]) and 1 not in bot.pending_followup

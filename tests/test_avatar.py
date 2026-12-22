@@ -48,8 +48,8 @@ assert vision.avatar_label("a grey hamster") == "Gomi's own avatar, a grey hamst
 line = "Your Discord avatar, the picture next to your name, is a grumpy grey hamster. That's your face here"
 assert line in persona.system_content(avatar="a grumpy grey hamster") and "avatar" not in persona.system_content()
 for msgs in (persona.build_messages(["kaz0: hi"], False, avatar="a grumpy grey hamster"),
-             persona.build_goodnight_messages([], "rex", avatar="a grumpy grey hamster"),
-             persona.build_session_messages([], "facts", "rex", avatar="a grumpy grey hamster")):
+             persona.build_goodnight_messages([], "vex", avatar="a grumpy grey hamster"),
+             persona.build_session_messages([], "facts", "vex", avatar="a grumpy grey hamster")):
     assert line in msgs[0]["content"]
 assert "avatar" not in persona.build_messages(["kaz0: hi"], False)[0]["content"]
 room = chime.room_messages(["kaz0: hi"], {"🥺": "x"}, avatar="a grumpy grey hamster")

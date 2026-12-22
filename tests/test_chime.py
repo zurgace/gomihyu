@@ -32,7 +32,7 @@ judged = lambda: [c for c in calls if is_room(c)]
 replied = lambda: [c for c in calls if "format" not in c]
 
 ME = types.SimpleNamespace(id=1, name="Gomihyu", display_name="Gomihyu", bot=True); bot.client._connection.user = ME
-REX = types.SimpleNamespace(id=5, name="rexmode", display_name="REX MODE", bot=False)
+VEX = types.SimpleNamespace(id=5, name="vexwave", display_name="VEX WAVE", bot=False)
 KAZ = types.SimpleNamespace(id=6, name="kaz0", display_name="Kaz", bot=False)
 class Channel:
     def __init__(self, i): self.id, self.guild, self.sent = i, None, []
@@ -49,12 +49,12 @@ async def main():
 
     # not aimed at her, dull: one interest call, no reply
     ch = Channel(1); calls.clear()
-    await bot.on_message(msg(ch, REX, "ok i'll grab the charger from the car"))
+    await bot.on_message(msg(ch, VEX, "ok i'll grab the charger from the car"))
     assert ch.sent == [] and len(calls) == 1 and len(judged()) == 1
     c = judged()[0]
     assert c["think"] is False and c["options"] == {"num_ctx": 8192} and c["stream"] is False
     assert "a bratty, dramatic" in c["messages"][0]["content"] and "secretly soft" in c["messages"][0]["content"]
-    assert "rexmode: ok i'll grab the charger from the car\n\nThe last message is from rexmode. About that last message:" in c["messages"][1]["content"]
+    assert "vexwave: ok i'll grab the charger from the car\n\nThe last message is from vexwave. About that last message:" in c["messages"][1]["content"]
 
     # interesting (and exactly at the threshold): interest call, then a normal reply
     for rating in (8, 6):
@@ -68,16 +68,16 @@ async def main():
     # aimed at her: always a reply, no interest call
     judge["answer"] = '{"interest": 0}'
     last = types.SimpleNamespace(author=ME)                            # a Discord reply to one of her messages, ping off
-    for m in [msg(ch, REX, "<@1> what do you think", [ME]), msg(ch, REX, "gomi what do you think"),
-              msg(ch, REX, "what do you think, Gomihyu?"), msg(ch, REX, "no way that's true", reference=types.SimpleNamespace(resolved=last)),
-              msg(ch, REX, "my grandma died last night")]:
+    for m in [msg(ch, VEX, "<@1> what do you think", [ME]), msg(ch, VEX, "gomi what do you think"),
+              msg(ch, VEX, "what do you think, Gomihyu?"), msg(ch, VEX, "no way that's true", reference=types.SimpleNamespace(resolved=last)),
+              msg(ch, VEX, "my grandma died last night")]:
         calls.clear(); n = len(ch.sent)
         await bot.on_message(m)
         assert len(ch.sent) == n + 1 and judged() == [], m.content
     # a reply to someone else's message, or her name only inside a link, isn't aimed at her
-    for m in [msg(ch, REX, "no way that's true", reference=types.SimpleNamespace(resolved=types.SimpleNamespace(author=KAZ))),
-              msg(ch, REX, "look at this https://example.com/gomi-cat.gif so good"),
-              msg(ch, REX, "no way that's true", reference=types.SimpleNamespace(resolved=None))]:
+    for m in [msg(ch, VEX, "no way that's true", reference=types.SimpleNamespace(resolved=types.SimpleNamespace(author=KAZ))),
+              msg(ch, VEX, "look at this https://example.com/gomi-cat.gif so good"),
+              msg(ch, VEX, "no way that's true", reference=types.SimpleNamespace(resolved=None))]:
         calls.clear(); n = len(ch.sent)
         await bot.on_message(m)
         assert len(ch.sent) == n and len(judged()) == 1, m.content
@@ -99,34 +99,34 @@ async def main():
     ch = Channel(2); judge.update(answer='{"interest": 8}', delay=0.3); calls.clear()
     first = asyncio.create_task(bot.on_message(msg(ch, KAZ, "who's up for mario kart later")))
     await asyncio.sleep(0.1)
-    me = asyncio.create_task(bot.on_message(msg(ch, REX, "me")))     # 1 word: read for a reaction only, never a reply
+    me = asyncio.create_task(bot.on_message(msg(ch, VEX, "me")))     # 1 word: read for a reaction only, never a reply
     await asyncio.sleep(0)
-    await bot.on_message(msg(ch, REX, "i'm in, 9pm works for me"))
+    await bot.on_message(msg(ch, VEX, "i'm in, 9pm works for me"))
     await first; await me
     assert len(ch.sent) == 1 and len(judged()) == 3, (ch.sent, len(judged()))
-    assert list(bot.history[2])[-2:] == ["rexmode: i'm in, 9pm works for me", f"Gomihyu: {ch.sent[0]}"], list(bot.history[2])
+    assert list(bot.history[2])[-2:] == ["vexwave: i'm in, 9pm works for me", f"Gomihyu: {ch.sent[0]}"], list(bot.history[2])
 
     # if she stays quiet, the post that arrived while she decided gets its own look: an @mention is just answered
     ch = Channel(3); judge.update(answer='{"interest": 2}', delay=0.3); calls.clear()
     first = asyncio.create_task(bot.on_message(msg(ch, KAZ, "ok i'll grab the charger from the car")))
     await asyncio.sleep(0.1)
-    await bot.on_message(msg(ch, REX, "<@1> you're quiet today", [ME]))
+    await bot.on_message(msg(ch, VEX, "<@1> you're quiet today", [ME]))
     await first
     assert len(ch.sent) == 1 and len(judged()) == 1 and "directly mentioned" in replied()[0]["messages"][1]["content"]
     #   ...and an unaddressed one is rated again, on the newest post
     ch = Channel(4); calls.clear()
     first = asyncio.create_task(bot.on_message(msg(ch, KAZ, "ok i'll grab the charger from the car")))
     await asyncio.sleep(0.1)
-    await bot.on_message(msg(ch, REX, "cool see you at 9 then"))
+    await bot.on_message(msg(ch, VEX, "cool see you at 9 then"))
     await first
     assert ch.sent == [] and len(judged()) == 2
-    assert judged()[1]["messages"][1]["content"].split("\n\nThe last message is from")[0].endswith("rexmode: cool see you at 9 then")
+    assert judged()[1]["messages"][1]["content"].split("\n\nThe last message is from")[0].endswith("vexwave: cool see you at 9 then")
 
     # Posts arriving while she writes replace the stale chime-in with a freshly rated reply.
     ch = Channel(5); judge.update(answer='{"interest": 7}', delay=0); reply_delay["v"] = 0.3; calls.clear()
     first = asyncio.create_task(bot.on_message(msg(ch, KAZ, "elden ring dlc is mid honestly")))
     await asyncio.sleep(0.1)
-    await bot.on_message(msg(ch, REX, "nah it's peak"))
+    await bot.on_message(msg(ch, VEX, "nah it's peak"))
     await bot.on_message(msg(ch, KAZ, "the final boss is so bad though"))
     await first
     assert len(ch.sent) == 1 and len(judged()) == 2 and len(replied()) == 2

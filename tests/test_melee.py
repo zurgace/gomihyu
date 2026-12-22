@@ -7,7 +7,7 @@ from aiohttp import web
 SP = Path(TMP)
 OUT = SP / "outbox"; shutil.rmtree(OUT, ignore_errors=True); OUT.mkdir()
 os.environ.update(DISCORD_BOT_TOKEN="fake", OLLAMA_URL="http://127.0.0.1:8768/api/chat", PEOPLE_FILE=str(SP / "people_melee.json"),
-                  MELEE_OUTBOX=str(OUT), MELEE_PLAYER="Rex")
+                  MELEE_OUTBOX=str(OUT), MELEE_PLAYER="Vex")
 sys.path.insert(0, REPO)
 from gomi import bot, melee
 logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
@@ -25,7 +25,7 @@ for name in ("z", "a"):
     (OUT / f"{name}.json").unlink()
 
 # the prompt facts: the last 3 taunts, quoted
-facts = melee.session_facts([{"won": True, "stocks": [2, 0], "opponent_character": "Falco", "stage": "Battlefield"}], "Rex",
+facts = melee.session_facts([{"won": True, "stocks": [2, 0], "opponent_character": "Falco", "stage": "Battlefield"}], "Vex",
                             ["one", "two", "three", "four"])
 assert 'During the session you trash-talked (call one back if it fits, don\'t list them): "two" / "three" / "four".' in facts
 

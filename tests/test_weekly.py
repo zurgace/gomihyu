@@ -195,7 +195,7 @@ ENV_TEXT = (f"# my settings\nDISCORD_BOT_TOKEN=abc\nOLLAMA_URL=http://127.0.0.1:
 cl = ChatLog(repo / "logs_here")
 t0 = time.time() - 86400
 for n in range(600):
-    cl.add(10 + n % 3, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "rexmode", f"server message number {n} here",
+    cl.add(10 + n % 3, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "vexwave", f"server message number {n} here",
            when=t0 + n)
 (repo / "earned_here.jsonl").write_text("".join(json.dumps({"id": n, "history": [["kaz0", "hi"]],
                                                             "history_meta": [{"id": 1, "text": "hi", "addressed": False, "bot": False}],
@@ -354,7 +354,7 @@ state_path.write_bytes(current_state)
 code, out = weekly("build")
 assert "Only 0 new examples from the server since run 1" in out and len(state()["runs"]) == 1, out
 for n in range(600, 700):
-    cl.add(10, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "rexmode", f"server message number {n} here",
+    cl.add(10, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "vexwave", f"server message number {n} here",
            when=t0 + 600 + n)
 code, out = weekly("build")
 assert "Built run 2 (99 new from the server since run 1)" in out and "aimed for 66%" in out, out
@@ -393,7 +393,7 @@ assert code == 0 and (repo / "finetuning" / "runs" / "w2" / "out" / "gomi-w2.Q4_
 
 # --- run 3 with `all`; this one sees, but the two don't fit together
 for n in range(700, 800):
-    cl.add(10, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "rexmode", f"server message number {n} here",
+    cl.add(10, "#c", n, 6 if n % 2 else 5, "kaz0" if n % 2 else "vexwave", f"server message number {n} here",
            when=t0 + 600 + n)
 code, out = weekly("check")  # run 2 first, so run 3 builds on an installed run
 server["sees"].add("gomi-w3")
