@@ -48,7 +48,8 @@ The first time, a window opens instead of her. Top to bottom:
   Check passes. The token only goes to Discord and `.env`.
 - **Blocked words**: the words she never posts (a reply with one becomes an emoji). Your edits are saved to
   `data/slurs.txt`, which updates leave alone; without that file she uses `gomi/slurs.txt`.
-- **Advanced settings**: every setting in `.env.example`. An emptied one goes back to its default.
+- **Advanced settings**: every setting in `.env.example`. An emptied one goes back to its default, and text
+  where a number belongs isn't saved.
 - If AI-Melee is installed and no channel gets her Melee posts yet, a line says how to pick one.
 
 Later, right-click her tray icon → **Settings…** opens the same window. She reads her settings when she starts, so

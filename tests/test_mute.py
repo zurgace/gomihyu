@@ -20,6 +20,8 @@ cases = {
     "gomi mute for 10 minutes": 10, "gomi mute 10m": 10, "gomi mute for 2 hours": 120, "gomi mute 1h": 60,
     "gomi mute for an hour": 60, "gomi mute for half an hour": 30, "gomi mute for a day": 1440, "gomi mute for two hours": 120,
     "gomi mute for 1.5 hours": 90, "gomi MUTE FOR 5 MINS": 5, "gomi mute 45 min": 45, "gomi mute for 3 days": 4320,
+    "gomi mute for 30 seconds": 0.5, "gomi mute 45s": 0.75, "gomi mute for ten secs": 10 / 60, "gomi mute for 0 seconds": None,
+    "gomi mute for a sec": D, "gomi mute for one second": D,                # a saying, not one second
     "gomi mute until i say so": FOREVER, "gomi mute till i unmute you": FOREVER, "gomi mute forever": FOREVER,
     "gomi mute indefinitely": FOREVER, "gomi mute for good": FOREVER, "in 5 minutes... gomi mute": D,
     "gomi unmute": None, "gomi don't mute": None, "gomi don't make me mute you": None, "gomi i'll mute you": None,

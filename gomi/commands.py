@@ -64,11 +64,12 @@ def delete_request(text: str) -> int | None:
 FOREVER = math.inf  # mute_request() for "until unmuted"
 MUTE = re.compile(r"\bmute\b", re.IGNORECASE)  # not "unmute": no word boundary inside it
 NOT_A_MUTE = not_a_request(r"(?:un)?mute")
-UNITS = {"m": 1, "min": 1, "mins": 1, "minute": 1, "minutes": 1,
+UNITS = {"s": 1 / 60, "sec": 1 / 60, "secs": 1 / 60, "second": 1 / 60, "seconds": 1 / 60,
+         "m": 1, "min": 1, "mins": 1, "minute": 1, "minutes": 1,
          "h": 60, "hr": 60, "hrs": 60, "hour": 60, "hours": 60, "d": 1440, "day": 1440, "days": 1440}
 _ANY_UNIT = "|".join(sorted(UNITS, key=len, reverse=True))
 _WORD_UNIT = "|".join(sorted((u for u in UNITS if len(u) > 1), key=len, reverse=True))
-# "10m" / "2 hours" / "1.5h", "an hour" / "the next hour" / "two days" (a spelled-out number needs a spelled-out unit,
+# "10m" / "30 seconds" / "1.5h", "an hour" / "the next hour" / "two days" (a spelled-out number needs a spelled-out unit,
 # so "and" isn't "a" + "d"), and "half an hour"
 DURATION = re.compile(rf"\b(?:(?P<num>\d+(?:\.\d+)?)\s*(?P<unit>{_ANY_UNIT})"
                       rf"|(?P<word>an?|next|{'|'.join(NUMBERS)})\s+(?P<word_unit>{_WORD_UNIT})"
@@ -94,6 +95,8 @@ def _minutes(after: str, default_minutes: float) -> float | None:
             minutes = float(d["num"]) * UNITS[d["unit"].lower()]
         else:
             minutes = NUMBERS.get(d["word"].lower(), 1) * UNITS[d["word_unit"].lower()]
+        if minutes == UNITS["s"]:  # "for a sec" is a saying, not one second
+            return default_minutes
         return minutes if minutes > 0 else None
     if UNTIL_UNMUTED.search(after):
         return FOREVER

@@ -2,7 +2,7 @@ import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"] 
 # settings_window.py (her setup window) on a copy of the repo, Discord and Ollama faked: the token Check, Ollama's
 # status and how she loads, the .env round trip (comments, extra keys, token kept), the blocked words and
 # censor.py reading data/slurs.txt, the AI-Melee line.
-import json, os, shutil, subprocess, sys, threading, time
+import json, os, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from dotenv import dotenv_values
@@ -73,6 +73,13 @@ assert sw.ollama_status(URL + "/api/chat", "gomi-bolt")[0] is True
 assert sw.ollama_status(URL + "/api/chat", "llama9") == (False, "Her model isn't downloaded: run the installer again.")
 assert sw.ollama_status("http://127.0.0.1:9/api/chat", "gemma4:e4b") == (False, "Ollama isn't running: open Ollama.")
 
+# Numbers are checked the way bot.py reads them at start: stricter would refuse a good value, looser save one that
+# stops her.
+kinds = {key: kind.__name__ for key, default, _ in sw.example() if (kind := sw.number_type(key, default))}
+bot_source = Path(REPO, "gomi", "bot.py").read_text()
+reads = {key: kind for kind, key in re.findall(r'\b(int|float)\(os\.environ\.get\("(\w+)"', bot_source)}
+assert kinds == reads | {"MELD_RUNS": "int", "WEEKLY_MIN_NEW": "int"}, kinds  # these two: finetuning/weekly.py
+
 # First run: no .env, so it's made from .env.example; she starts once a token passes the Check.
 env = T / ".env"
 assert not sw.token_ok()
@@ -105,6 +112,11 @@ assert not first.save_button.isEnabled() and not first.invite.isVisible()
 first.token.setText("good-token"); first.check.click()
 assert wait_for(lambda: first.save_button.isEnabled())
 assert not any("AI-Melee is installed" in text for text in labels(first))
+first.fields["OLLAMA_NUM_CTX"].setText("8k"); first.save_button.click()  # she'd crash at start: refused, field shown
+assert first.status.text() == "Not saved: OLLAMA_NUM_CTX needs a whole number, not “8k”.", first.status.text()
+assert went == [] and first.isVisible() and not sw.token_ok()
+assert wait_for(lambda: not first.fields["OLLAMA_NUM_CTX"].visibleRegion().isEmpty())
+first.fields["OLLAMA_NUM_CTX"].setText("8192")
 first.save_button.click()
 assert went == ["start"] and not first.isVisible() and sw.token_ok()
 assert dotenv_values(env)["DISCORD_BOT_TOKEN"] == "good-token" and env.read_text().startswith("DISCORD_BOT_TOKEN=good-token\n")
@@ -123,6 +135,13 @@ assert window.fields["OLLAMA_MODEL"].text() == "gomi-bolt" and window.fields["OL
 assert window.fields["CHIME_IN_THRESHOLD"].text() == "6"                # not in .env: the default
 assert any("a bot talking to her (Doumi)" in text for text in labels(window))
 assert window.save_button.isEnabled() and window.restart.isHidden()
+unsaved = env.read_text()
+for key, bad in [("HISTORY_LENGTH", "1.5"), ("MELD_ANCHOR", "0,3"), ("MELEE_CHANNEL_ID", "#melee")]:
+    was = window.fields[key].text(); window.fields[key].setText(bad); window.save_button.click()
+    assert window.status.text().startswith(f"Not saved: {key} needs a "), window.status.text()
+    assert env.read_text() == unsaved and window.restart.isHidden()
+    window.fields[key].setText(was)
+window.fields["MUTE_MINUTES"].setText("1.5")                           # minutes and hours can have a fraction
 odd = "it's \"fun\" #1 \\ $5 "
 window.fields["AVATAR_DESCRIPTION"].setText(odd)
 window.fields["BOT_REPLIES"].setText("3")
@@ -132,7 +151,7 @@ window.words.setPlainText(window.words.toPlainText() + "zorp\n")
 window.save_button.click()
 saved = dotenv_values(env)
 assert saved["DISCORD_BOT_TOKEN"] == "good-token" and saved["MY_OWN"] == "kept it" and saved["BOT_REPLIES"] == "3"
-assert saved["HISTORY_LENGTH"] == "12"
+assert saved["HISTORY_LENGTH"] == "12" and saved["MUTE_MINUTES"] == "1.5"
 assert saved["AVATAR_DESCRIPTION"] == odd.strip() and saved["OLLAMA_MODEL"] == "gomi-bolt", saved
 assert list(saved) == keys + ["MY_OWN"], list(saved)
 text = env.read_text()

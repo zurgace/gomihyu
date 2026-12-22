@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 from dotenv import dotenv_values
-from PySide6.QtCore import QObject, QProcess, Signal
+from PySide6.QtCore import QObject, QProcess, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
@@ -51,6 +51,13 @@ def example() -> list[tuple[str, str, str]]:
             found.append((key, default, " ".join(notes)))
             notes = []
     return found
+
+
+def number_type(key: str, default: str) -> type | None:
+    """int or float for a setting bot.py turns into a number at start (text there stops her), None for the rest."""
+    if key.endswith(("_HOURS", "_MINUTES")) or re.fullmatch(r"\d+\.\d+", default):
+        return float
+    return int if default.isdigit() or key.endswith("_ID") else None
 
 
 def env_values() -> dict[str, str]:
@@ -244,7 +251,7 @@ class SettingsWindow(QWidget):
             "If a reply of hers has one of these words, she posts an emoji instead. One word per line (a plural "
             "“s” is caught too); lines starting with # are notes."), self.words))
 
-        advanced = QPushButton("Advanced settings ▸")
+        self.advanced = advanced = QPushButton("Advanced settings ▸")
         advanced.setFlat(True)
         advanced.setCheckable(True)
         more = QWidget()
@@ -267,7 +274,7 @@ class SettingsWindow(QWidget):
                                      "Melee posts should go."))
         layout.addStretch()
 
-        scroll = QScrollArea()
+        self.scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(page)
         self.status = wrapped()
@@ -312,6 +319,18 @@ class SettingsWindow(QWidget):
         # An emptied field goes back to its default: bot.py can't start on HISTORY_LENGTH=
         values = {**self.env, **{key: self.fields[key].text().strip() or default
                                  for key, default, _ in self.settings if key in self.fields}}
+        for key, default, _ in self.settings:
+            kind = number_type(key, default)
+            try:
+                if kind and values[key]:
+                    kind(values[key])
+            except ValueError:
+                say(self.status, f"Not saved: {key} needs a {'whole ' if kind is int else ''}number, not "
+                                 f"“{values[key]}”.", RED)
+                self.advanced.setChecked(True)
+                self.fields[key].setFocus()
+                QTimer.singleShot(0, lambda: self.scroll.ensureWidgetVisible(self.fields[key]))  # once it's laid out
+                return
         values[TOKEN] = self.token.text().strip() or self.env.get(TOKEN) or PLACEHOLDER  # never drop the token
         save_env(values)
         self.env = values
