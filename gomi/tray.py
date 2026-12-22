@@ -144,8 +144,9 @@ def start() -> subprocess.Popen:
             suffix += 1
         LOG.replace(old)
     if sys.platform == "win32":  # her input closes when Shut down closes it, or when the tray goes
-        how = dict(stdin=subprocess.PIPE, env=dict(os.environ, GOMI_STOP_ON_EOF="1"),
-                   creationflags=subprocess.CREATE_NO_WINDOW)
+        how = dict(stdin=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW,
+                   # her log in UTF-8: in Windows' own character set its emoji came out as codes
+                   env=dict(os.environ, GOMI_STOP_ON_EOF="1", PYTHONIOENCODING="utf-8"))
     else:  # she gets SIGTERM (and writes her diary) if the tray dies or is killed
         how = dict(stdin=subprocess.DEVNULL, preexec_fn=lambda: PRCTL(PR_SET_PDEATHSIG, signal.SIGTERM))
     with open(LOG, "w") as out:

@@ -16,7 +16,7 @@ assert "http://localhost:11434" in example  # the settings window asks a closed 
 (T / ".env.example").write_text(example.replace("http://localhost:11434", "http://127.0.0.1:9"))
 (T / ".env").write_text("DISCORD_BOT_TOKEN=fake-token\nOLLAMA_URL=http://127.0.0.1:9/api/chat\n")
 (G / "__main__.py").write_text("""import os, signal, sys, time
-print("Logged in as Gomihyu", os.getpid(), flush=True)
+print("Logged in as Gomihyu 🔥", os.getpid(), file=sys.stderr, flush=True)  # stderr, as her logging does
 if os.environ.get("FAKE_CRASH"): sys.exit(3)
 if os.environ.get("GOMI_STOP_ON_EOF"):  # Windows: her input closing is her Ctrl+C
     sys.stdin.read(); open("marker", "a").write("diary\\n"); time.sleep(2); sys.exit(0)
@@ -102,18 +102,19 @@ for output, why, press in [("discord.errors.LoginFailure: Improper token has bee
         assert bot.returncode == 3 and started == [] and not marker.exists()
         for window in shown(): window.hide()
     icon.hide()
-shutil.rmtree(T / "data")
 
-tray.sys = types.SimpleNamespace(platform="win32")                    # Windows: no SIGTERM
+tray.sys = types.SimpleNamespace(platform="win32", executable=sys.executable)    # Windows: no SIGTERM, and files
+subprocess.CREATE_NO_WINDOW = 0; os.environ["PYTHONIOENCODING"] = "cp1252"       # get a character set without emoji
 for clicks, code in [(1, 0), (2, -signal.SIGKILL)]:                   # input closed: her diary; again: killed, no crash
-    bot = subprocess.Popen([sys.executable, "-m", "gomi"], cwd=T, stdin=subprocess.PIPE,
-                           env=dict(os.environ, GOMI_STOP_ON_EOF="1")); time.sleep(0.5)
+    bot = tray.start(); time.sleep(0.5)
     icon = tray.tray(app, bot, fake)
     for at in [100, 600][:clicks]: QTimer.singleShot(at, action(icon, "Shut down").trigger)
     start = time.time(); app.exec()
     assert bot.returncode == code and marker.read_text() == "diary\n" and time.time() - start < 4, (bot.returncode, clicks)
+    assert "🔥" in tray.LOG.read_text(encoding="utf-8"), tray.LOG.read_bytes()
     icon.hide(); marker.unlink()
-tray.sys = sys
+tray.sys = sys; del subprocess.CREATE_NO_WINDOW, os.environ["PYTHONIOENCODING"]
+shutil.rmtree(T / "data")
 
 bot = fake(); time.sleep(0.5)                                         # Settings…, Save, Restart her: diary, then a new her
 started = []
