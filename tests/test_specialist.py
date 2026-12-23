@@ -39,6 +39,10 @@ facts = " ".join(note.fact for note in ramble.notes)
 assert all(word in facts for word in ("Gas lighting", "Bessemer", "1830", "Fulu", "jiangshi", "Hessian", "coffee", "spectacles"))
 assert ramble.sentences == 12 and brief("gomi is a train ok in 1760?").sentences == 6
 
+# A question that names no weapon still finds some (the user's first one in their channel, Dec 23, found none).
+close = brief("GOMI what's a historical weapon that is close range?")
+assert {"tomahawk", "Bowie knife"} <= {word for note in close.notes for word in ("tomahawk", "Bowie knife") if word in note.fact}
+
 # Any topic: every .txt in the folder counts, at once. A bad line is skipped, not fatal.
 specialist.NOTES_DIR = SP / "notes"
 assert "any notes yet" in brief("gomi hi").system_prompt()               # no folder at all
@@ -139,7 +143,7 @@ async def main():
     await say(game, MIRA, "gomi zorptide when")
     assert calls[-1]["messages"][0]["content"].startswith(SYSTEM_PROMPT) and "-#" not in game.sent[-1]
     assert (await say(game, KAI, "gomi specialist here")).reactions == [] and bot.specialist_channel() is None
-    assert (await say(game, MIRA, "gomi specialist here")).reactions == ["📚"] and calls == []
+    assert (await say(game, MIRA, "gomi specialist here")).reactions == ["💾"] and calls == []
     assert bot.specialist_channel() == game.id
 
     # There: her other prompt, the note, what the channel is for, room for an answer; the source is in the post, not in her log.

@@ -5,8 +5,8 @@
 # Each of these was read in its source on Dec 23, 2026: check a new one the same way.
 
 # Weapons
-gun, musket, flintlock, firearm, brown bess, militia | The usual gun was a flintlock musket: smoothbore, loaded from the muzzle, one shot at a time. The British Army's "Brown Bess" served from 1722 to 1836. | https://en.wikipedia.org/wiki/Brown_Bess
-rifle, long rifle, kentucky rifle, pennsylvania rifle, hunting rifle | The American long rifle (Kentucky or Pennsylvania rifle) was the hunter's and frontiersman's gun: loaded from the muzzle, more accurate than a musket, used in the French and Indian War and the Revolution. | https://en.wikipedia.org/wiki/Long_rifle
+gun, musket, flintlock, firearm, brown bess, militia, weapon, long range | The usual gun was a flintlock musket: smoothbore, loaded from the muzzle, one shot at a time. The British Army's "Brown Bess" served from 1722 to 1836. | https://en.wikipedia.org/wiki/Brown_Bess
+rifle, long rifle, kentucky rifle, pennsylvania rifle, hunting rifle, weapon, long range | The American long rifle (Kentucky or Pennsylvania rifle) was the hunter's and frontiersman's gun: loaded from the muzzle, more accurate than a musket, used in the French and Indian War and the Revolution. | https://en.wikipedia.org/wiki/Long_rifle
 machine gun, gatling, gatling gun, rapid fire, automatic gun | The Gatling gun, several barrels firing fast, was invented in 1861. Nothing practical like it existed before; people had muskets and cannon. | https://en.wikipedia.org/wiki/Gatling_gun
 machine gun, maxim gun, automatic gun | The Maxim gun, a true machine gun worked by its own recoil, was invented in 1884. | https://en.wikipedia.org/wiki/Maxim_gun
 machine gun, puckle, puckle gun | An oddity: the Puckle gun, patented in Britain in 1718, was a big hand-worked flintlock revolver on a stand. A 1722 shipping list even calls it a "machine gun". It works as a rare inventor's curiosity. | https://en.wikipedia.org/wiki/Puckle_gun
@@ -14,9 +14,9 @@ revolver, pistol, handgun, sidearm, six shooter, colt | Samuel Colt patented his
 repeating rifle, repeater, lever action, winchester, henry rifle, spencer rifle | Repeating rifles like the Henry and the Spencer date from 1860. | https://en.wikipedia.org/wiki/Repeating_rifle
 repeating rifle, repeater, air rifle, air gun, girardoni | The one early repeating rifle that saw real use was the Girardoni air rifle, made in Austria around 1779. Lewis and Clark carried one. | https://en.wikipedia.org/wiki/Girardoni_air_rifle
 percussion cap, caplock, gun in the rain | Percussion caps came in the early 1820s and let a muzzle-loader fire in any weather. Flintlocks before them were unreliable in the wet. | https://en.wikipedia.org/wiki/Percussion_cap
-bowie knife, bowie, fighting knife | The Bowie knife is from the early 1800s, made famous by James Bowie and the Sandbar Fight. | https://en.wikipedia.org/wiki/Bowie_knife
+bowie knife, bowie, fighting knife, knife, weapon, close range, melee weapon, hand to hand | The Bowie knife is from the early 1800s, made famous by James Bowie and the Sandbar Fight. | https://en.wikipedia.org/wiki/Bowie_knife
 dynamite, explosive, tnt, blasting, bomb | Dynamite was invented by Alfred Nobel in 1866 and patented in 1867. Before it, mines and armies blasted with black powder. | https://en.wikipedia.org/wiki/Dynamite
-tomahawk | The tomahawk is a one-handed axe used by many Indigenous peoples of North America. | https://en.wikipedia.org/wiki/Tomahawk
+tomahawk, axe, hatchet, weapon, close range, melee weapon, hand to hand | The tomahawk is a one-handed axe used by many Indigenous peoples of North America. | https://en.wikipedia.org/wiki/Tomahawk
 
 # Everyday things
 match, matchstick, light a fire, light a lamp, light a candle | Friction matches are from 1826, by John Walker in England, on sale in 1827. Before that people struck flint and steel into tinder, or lit things from the hearth. | https://en.wikipedia.org/wiki/Match

@@ -179,7 +179,7 @@ MELEE_CHECK_SECONDS = 5
 # log, which the diary and the training never read.
 SPECIALIST_CHANNEL_FILE = ROOT / "data" / "specialist_channel.json"
 SPECIALIST_LOG_DIR = CHAT_LOG_DIR.with_name("specialist_chatlogs")
-SPECIALIST_EMOJI = "📚"
+SPECIALIST_EMOJI = "💾"  # "a floppy disk", saved (the user, Dec 23)
 NO_SPECIALIST_EMOJI = "📕"
 
 # Vision (vision.py): each picture, sticker, GIF or link preview in a post is described once by

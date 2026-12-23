@@ -184,7 +184,7 @@ so she can't argue. Anyone else saying them just gets a normal reply.
 | `gomi goodnight` | writes and posts her diary, says goodnight, shuts down (💤) |
 | `gomi post melee here` / `gomi stop posting melee` | where her Melee posts go (🎮 / 🔕) |
 | `gg` (to her, or in the Melee channel) | ends a Melee session now |
-| `gomi specialist here` / `gomi stop specialist` | makes this [the specialist channel](#the-specialist-channel) (📚 / 📕) |
+| `gomi specialist here` / `gomi stop specialist` | makes this [the specialist channel](#the-specialist-channel) (💾 / 📕) |
 
 Mute and quiet mode last `MUTE_MINUTES` (30) by default, and a restart clears them. Muting also drops
 the questions she hasn't answered yet: unmuting doesn't bring them back.
