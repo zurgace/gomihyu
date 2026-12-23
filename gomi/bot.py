@@ -9,6 +9,7 @@ Behavior:
     long enough since her last post for her CHIME_STYLE (shy, regular, loud). Posts that don't need words (pictures, emoji-only,
     "lol") only ever get the reaction (reactions.py, emojis.py).
   - Sees pictures (vision.py), knows her own avatar, and posts about her Melee sessions (melee.py).
+  - In one channel, if an owner picks one, she's a specialist in whatever data/notes/ is about (specialist.py).
   - One reply at a time per channel. Messages that arrive while a reply is being written get
     a single follow-up reply to the latest chat, not one reply each.
   - Logs the server's chat to disk (chatlog.py) and, at shutdown (Ctrl+C or an owner's "gomi
@@ -44,7 +45,7 @@ from .chatlog import ChatLog, local_day, raw_author_text
 from .chime import (ANSWER_FORMAT, PAUSE_SECONDS, STYLES, Reading, Talk, answer_messages, parse_room, room_format,
                     room_messages, says_yes)
 from .commands import (ALL, FOREVER, delete_request, gg_request, goodnight_request, melee_here_request, melee_stop_request,
-                      mute_request, quiet_request, unmute_request)
+                      mute_request, quiet_request, specialist_here_request, specialist_stop_request, unmute_request)
 from .diary import Diary, chunks, diary_posts, digest_format, digest_messages, parse_digest, render_line
 from .meld import VIBE_FORMAT, landed_replies, parse_vibe, pick_examples, vibe_messages
 from .emojis import CUSTOM, LOOKING, SAD_NEWS, SLUR_STANDIN, UNICODE
@@ -56,6 +57,7 @@ from .persona import (BOT_NAME, BOT_NICKNAME, build_goodnight_messages, build_me
 from .reactions import media_only, names_her, posted_emoji, reacts_instead, sad_news
 from .shape import (LINE_SENTENCES, MAX_SENTENCES, SENTENCE_END, WHOLE, at_most, one_emoji, sentences_for, this_time,
                    whole)
+from .specialist import NOTES_DIR, Brief, load_notes, newest_lines
 from . import vision
 from .vision import clean_description, describe_messages, embed_label, jpeg_b64, label, sources
 
@@ -172,6 +174,14 @@ MELEE_SESSION_IDLE_MINUTES = float(os.environ.get("MELEE_SESSION_IDLE_MINUTES", 
 # Who played against her; default: the bot owner's nickname, else their display name.
 MELEE_PLAYER = os.environ.get("MELEE_PLAYER", "").strip()
 MELEE_CHECK_SECONDS = 5
+
+# The channel where she's a specialist (specialist.py), picked with "gomi specialist here", and that channel's own chat
+# log, which the diary and the training never read.
+SPECIALIST_CHANNEL_FILE = ROOT / "data" / "specialist_channel.json"
+SPECIALIST_LOG_DIR = CHAT_LOG_DIR.with_name("specialist_chatlogs")
+SPECIALIST_EMOJI = "📚"
+NO_SPECIALIST_EMOJI = "📕"
+
 # Vision (vision.py): each picture, sticker, GIF or link preview in a post is described once by
 # VISION_MODEL (her own model unless set) and the description stands in for it in her chat log. At most
 # VISION_MAX_IMAGES per post. VISION=false: she's text-only again, with a looking emoji for pictures.
@@ -243,6 +253,7 @@ muted_until = {}
 quiet_until = {}
 memory = PeopleMemory(PEOPLE_FILE, MAX_FACTS_PER_PERSON, MAX_LEARNED_PER_PERSON)
 chat_log = ChatLog(CHAT_LOG_DIR)
+specialist_log = ChatLog(SPECIALIST_LOG_DIR)
 diary = Diary(DIARY_FILE)
 # held while she writes her diary, so a shutdown waits for a catch-up that's still going
 diary_lock = asyncio.Lock()
@@ -502,7 +513,28 @@ async def ollama_chat(payload: dict) -> dict | None:
     return data
 
 
-def prepare_reply(channel_id: int, for_her: bool, requests: list[tuple] = ()) -> tuple:
+def specialist_channel() -> int | None:
+    """The specialist channel (specialist.py), if an owner picked one."""
+    return load_channel(SPECIALIST_CHANNEL_FILE)
+
+
+def log_of(channel_id: int) -> ChatLog:
+    """Where a channel's chat is saved: the specialist channel's stays out of her diary and training."""
+    return specialist_log if channel_id == specialist_channel() else chat_log
+
+
+def specialist_brief(channel_id: int, requests: list[tuple]) -> Brief | None:
+    """Her notes for a reply in the specialist channel; None anywhere else."""
+    if channel_id != specialist_channel():
+        return None
+    posts = [(line, post) for _, line, post in requests]
+    if not posts and (latest := latest_post.get(channel_id)) is not None:
+        posts = [(latest, latest.message)]
+    return Brief("\n".join(readable(post, include_media=False) for _, post in posts),
+                 "\n".join(line.split(": ", 1)[-1] for line, _ in posts), list(history[channel_id])[-4:])
+
+
+def prepare_reply(channel_id: int, for_her: bool, requests: list[tuple] = (), brief: Brief | None = None) -> tuple:
     """Freeze the prompt and addressee once, so retries answer the same conversation snapshot."""
     # The latest observed speaker gets their notes; pending speakers get separately labeled notes.
     author_id, author_handle = last_author[channel_id]
@@ -523,6 +555,13 @@ def prepare_reply(channel_id: int, for_her: bool, requests: list[tuple] = ()) ->
         # An earlier mention in a burst doesn't make the newest speaker's 'you' mean Gomi.
         for_her = client.user in post.mentions or replying_to_her(post) or names_her(newest)
     shape = this_time(newest, own_lines(channel_id), ONE_LINE_MAX_WORDS, pending_raw)
+    transcript = list(history[channel_id])
+    if brief:
+        # An idea of a few words ("gatling guns on the church") is no jab, and checking one takes room.
+        one_line = shape["one_line"] and not brief.on_topic
+        shape |= {"one_line": one_line, "room": bool(requests) and not one_line, "emoji": False,
+                  "room_sentences": brief.sentences}
+        transcript = newest_lines(transcript)
     addressed_notes = {}
     for _, _, post in requests:
         handle, user_id = post.author.name, post.author.id
@@ -535,11 +574,13 @@ def prepare_reply(channel_id: int, for_her: bool, requests: list[tuple] = ()) ->
             notes += [f"Past observation (may be out of date): {note}" for note in memory.learned_for(user_id)]
             if notes:
                 addressed_notes[handle] = notes
-    messages = build_messages(list(history[channel_id]), for_her,
+    messages = build_messages(transcript, for_her,
                               author_handle, memory.facts_for(author_id), nicknames, shown_examples(),
                               memory.learned_for(author_id), diary.recaps_for(channel_id, RECAP_DAYS),
                               diary.vibe(), avatar_description, **shape, now=local_now(), addressed=addressed,
                               addressed_notes=addressed_notes, newest=str(latest) if latest is not None else None)
+    if brief:
+        messages[0]["content"] = brief.system_prompt()
     return messages, requests[-1][2].author.id if requests else author_id, shape
 
 
@@ -606,21 +647,24 @@ def clean_reply(data: dict, author_id: int | None, start: float, sentences: int 
 
 async def send_reply(channel: discord.abc.Messageable, channel_id: int, reply: str, seen: int | None = None,
                      about: str = "reply", replying_to: discord.Message | None = None,
-                     answered_requests: list[int] = ()) -> bool:
+                     answered_requests: list[int] = (), footnote: str = "") -> bool:
     """Post reply and keep it in her chat log. seen: how many messages had been logged when she started
     writing it, so it goes in right after those, ahead of any that arrived meanwhile. about: what kind
-    of post (reply, filtered, melee, goodnight); only replies can become examples (meld.py)."""
+    of post (reply, filtered, melee, goodnight); only replies can become examples (meld.py). footnote goes
+    under it in the post only: in her log she'd copy it."""
     guild = getattr(channel, "guild", None)
     text = to_server_emojis(to_pings(reply), guild)
-    if len(text) > 2000:  # Discord's limit: back to the whole sentences that fit, pings and emojis included
+    tail = f"\n{footnote}" if footnote else ""
+    limit = 2000 - len(tail)
+    if len(text) > limit:  # Discord's limit: back to the whole sentences that fit, pings and emojis included
         log.info(f"Cut to fit Discord's 2000 characters, from {len(text)}")
-        reply = whole(reply, 2000 - (len(text) - len(reply)))
+        reply = whole(reply, limit - (len(text) - len(reply)))
         text = to_server_emojis(to_pings(reply), guild)
     kwargs = {}
     if replying_to is not None and hasattr(replying_to, "to_reference"):
         kwargs = {"reference": replying_to.to_reference(fail_if_not_exists=False), "mention_author": False}
     try:
-        sent = await channel.send(text[:2000], **kwargs)  # Discord's hard message-length limit
+        sent = await channel.send(text[:limit] + tail, **kwargs)  # Discord's hard message-length limit
     except (discord.HTTPException, aiohttp.ClientError, OSError) as e:
         # A timeout can follow remote acceptance. Treat it as terminal/unknown, never auto-resend.
         log.warning(f"Couldn't post in {channel_label(channel)}: {e}")
@@ -635,8 +679,9 @@ async def send_reply(channel: discord.abc.Messageable, channel_id: int, reply: s
         track_post(sent.id, channel_id, line)
         if getattr(channel, "guild", None):
             try:
-                chat_log.add(channel_id, channel_label(channel), sent.id, client.user.id, BOT_NAME, reply, about=about,
-                             reply_to=getattr(replying_to, "id", None), answered_requests=list(answered_requests))
+                log_of(channel_id).add(channel_id, channel_label(channel), sent.id, client.user.id, BOT_NAME, reply,
+                                       about=about, reply_to=getattr(replying_to, "id", None),
+                                       answered_requests=list(answered_requests))
             except OSError:
                 log.exception("Reply was delivered but could not be saved; it will not be resent")
     return True
@@ -659,8 +704,8 @@ def retire_requests(channel: discord.abc.Messageable, channel_id: int, requests:
     log.warning(f"Required reply failed ({reason}); retiring request ids {request_ids}")
     if getattr(channel, "guild", None):
         try:
-            chat_log.add(channel_id, channel_label(channel), None, client.user.id, BOT_NAME, "",
-                         kind="reply_failure", reason=reason, request_ids=request_ids)
+            log_of(channel_id).add(channel_id, channel_label(channel), None, client.user.id, BOT_NAME, "",
+                                   kind="reply_failure", reason=reason, request_ids=request_ids)
         except OSError:
             log.exception("Could not save the reply failure event; requests remain terminal")
 
@@ -673,7 +718,8 @@ async def reply_to(channel: discord.abc.Messageable, channel_id: int, for_her: b
     latest = latest_post.get(channel_id)
     target = requests[-1][2] if requests else latest.message if latest is not None else None
     request_ids = [post.id for _, _, post in requests if getattr(post, "id", None) is not None]
-    prepared = prepare_reply(channel_id, for_her, requests)
+    brief = specialist_brief(channel_id, requests)
+    prepared = prepare_reply(channel_id, for_her, requests, brief)
     # A chime-in is dropped if anyone posts while she writes, so it doesn't think (the user, 2026-11-22: "too
     # slow"; thinking took 7-14s, and Doumi's answers, 5-9s after a post, dropped 3 of her 5). Answers still do.
     chiming = not requests and not must_answer
@@ -684,7 +730,7 @@ async def reply_to(channel: discord.abc.Messageable, channel_id: int, for_her: b
             log.info(f"Reply names someone who isn't here ({', '.join(names)}); retrying at temperature {RETRY_TEMPERATURE}")
             reply = await generate_reply(channel_id, for_her, temperature=RETRY_TEMPERATURE, prepared=prepared,
                                          think=not chiming) or reply
-        elif reply and repeats_itself(channel_id, reply):
+        elif reply and not brief and repeats_itself(channel_id, reply):  # a fact is told the same way twice
             log.info(f"Reply repeats one of Gomihyu's recent messages or example lines; retrying at temperature {RETRY_TEMPERATURE}")
             # If the retry fails outright, the repetitive reply beats no reply.
             reply = await generate_reply(channel_id, for_her, temperature=RETRY_TEMPERATURE, prepared=prepared,
@@ -713,9 +759,10 @@ async def reply_to(channel: discord.abc.Messageable, channel_id: int, for_her: b
         # Log the reply right after the messages it answered, ahead of any that arrived while it
         # was being written, so a follow-up's last log line is still the newest unanswered message.
         censored = filtered_required or reply == f":{SLUR_STANDIN}:"
+        footnote = brief.footnote(reply, bool(requests) and not prepared[2]["one_line"]) if brief and not censored else ""
         sent = await send_reply(channel, channel_id, reply, seen, replying_to=target if moved or requests else None,
                                 about="filtered" if censored else "reply",
-                                answered_requests=[] if censored else request_ids)
+                                answered_requests=[] if censored else request_ids, footnote=footnote)
         reason = ("filtered" if censored else None) if sent else "delivery"
     if requests:
         # Terminal failure: one generation attempt (plus existing content retry), one delivery attempt,
@@ -837,7 +884,8 @@ async def delete_posts(message: discord.Message, count: int) -> None:
                     del history[channel_id][index]
                     break
     if gone:
-        chat_log.forget(message.channel.id, gone)
+        for saved in (chat_log, specialist_log):  # both: the channel may have become the specialist one since
+            saved.forget(message.channel.id, gone)
     log.info(f"Deleted {deleted} of her posts, as {message.author.name} asked")
     await react(message, DELETED_EMOJI if deleted else NOTHING_TO_DELETE_EMOJI)
 
@@ -1052,8 +1100,8 @@ async def on_raw_reaction_add(payload: discord.RawReactionActionEvent):
         return
     channel = client.get_channel(payload.channel_id)
     who = payload.member.name if payload.member else str(payload.user_id)
-    chat_log.add(payload.channel_id, channel_label(channel) if channel else f"channel {payload.channel_id}", None,
-                 payload.user_id, who, str(payload.emoji), kind="reaction", to=payload.message_id)
+    log_of(payload.channel_id).add(payload.channel_id, channel_label(channel) if channel else f"channel {payload.channel_id}",
+                                   None, payload.user_id, who, str(payload.emoji), kind="reaction", to=payload.message_id)
 
 
 @client.event
@@ -1069,11 +1117,11 @@ async def on_message(message: discord.Message):
         to_her = client.user in message.mentions or replying_to_her(message) or names_her(typed)
         if message.guild:
             try:
-                chat_log.add(channel_id, channel_label(message.channel), message.id, message.author.id,
-                             message.author.name + " (bot)", typed, bot=True,
-                             text_provenance="author", addressed=to_her,
-                             context=conversation_text(message, text),
-                             reply_to=getattr(getattr(message, "reference", None), "message_id", None))
+                log_of(channel_id).add(channel_id, channel_label(message.channel), message.id, message.author.id,
+                                       message.author.name + " (bot)", typed, bot=True,
+                                       text_provenance="author", addressed=to_her,
+                                       context=conversation_text(message, text),
+                                       reply_to=getattr(getattr(message, "reference", None), "message_id", None))
             except OSError:
                 log.exception("Could not save the observed bot post; keeping its in-memory context")
         if to_her and bot_turns[channel_id] >= BOT_REPLIES:
@@ -1133,6 +1181,17 @@ async def on_message(message: discord.Message):
             log.info(f"No more Melee posts, by {message.author.name}")
             await react(message, NO_MELEE_EMOJI)
             return
+        if specialist_here_request(command):
+            save_channel(SPECIALIST_CHANNEL_FILE, channel_id)
+            log.info(f"She's the specialist in {where} now, set by {message.author.name}: "
+                     f"{len(load_notes())} notes in {NOTES_DIR}")
+            await react(message, SPECIALIST_EMOJI)
+            return
+        if specialist_stop_request(command):
+            save_channel(SPECIALIST_CHANNEL_FILE, None)
+            log.info(f"No more specialist channel, by {message.author.name}")
+            await react(message, NO_SPECIALIST_EMOJI)
+            return
         # The newest of a mute and quiet mode wins.
         for request, until, other, what, emoji in [(mute_request, muted_until, quiet_until, "Muted", MUTED_EMOJI),
                                                    (quiet_request, quiet_until, muted_until, "Quiet mode", QUIET_EMOJI)]:
@@ -1154,9 +1213,10 @@ async def on_message(message: discord.Message):
         unanswered[channel_id].append((number, line, message))
     if message.guild:  # save the arrival before vision yields; never DMs
         try:
-            chat_log.add(channel_id, channel_label(message.channel), message.id, message.author.id, message.author.name,
-                         typed, context=conversation_text(message, text), text_provenance="author", addressed=for_her,
-                         reply_to=getattr(getattr(message, "reference", None), "message_id", None))
+            log_of(channel_id).add(channel_id, channel_label(message.channel), message.id, message.author.id,
+                                   message.author.name, typed, context=conversation_text(message, text),
+                                   text_provenance="author", addressed=for_her,
+                                   reply_to=getattr(getattr(message, "reference", None), "message_id", None))
         except OSError:
             log.exception("Could not save the observed post; continuing with its in-memory context")
     sees = False
@@ -1180,7 +1240,7 @@ async def on_message(message: discord.Message):
                                       for n, old, post in unanswered.get(channel_id, [])]
             if described != text and message.guild:
                 try:
-                    chat_log.enrich(channel_id, message.id, conversation_text(message, described))
+                    log_of(channel_id).enrich(channel_id, message.id, conversation_text(message, described))
                 except OSError:
                     log.exception("Could not save the picture description; continuing with its in-memory context")
             text = described
@@ -1596,8 +1656,8 @@ def reload_history() -> None:
     if newer than HISTORY_RELOAD_HOURS, and who's who (everyone the log has seen) for pings and for
     telling real people from made-up ones (strangers)."""
     since = time.time() - HISTORY_RELOAD_HOURS * 3600
-    for channel_id in chat_log.channels():
-        everything = chat_log.read(channel_id)
+    for saved, channel_id in [(saved, channel_id) for saved in (chat_log, specialist_log) for channel_id in saved.channels()]:
+        everything = saved.read(channel_id)
         for entry in reversed(everything):  # newest first: a handle is whoever had it last
             if entry["author"] != BOT_NAME and not entry.get("bot") and entry.get("author_id"):
                 handles.setdefault(entry["author"].lower(), entry["author_id"])
@@ -1612,7 +1672,8 @@ def reload_history() -> None:
 
 
 async def main() -> None:
-    for path in (PEOPLE_FILE, DIARY_FILE, EARNED_FILE, MELEE_CHANNEL_FILE):
+    NOTES_DIR.mkdir(parents=True, exist_ok=True)  # so there's a folder to drop notes in
+    for path in (PEOPLE_FILE, DIARY_FILE, EARNED_FILE, MELEE_CHANNEL_FILE, SPECIALIST_CHANNEL_FILE):
         path.parent.mkdir(parents=True, exist_ok=True)  # data/ on a fresh clone: her saves don't make folders
     reload_history()
     # Ctrl+C (asyncio cancels this task), a stop (SIGTERM) or a closed terminal (SIGHUP): write her diary

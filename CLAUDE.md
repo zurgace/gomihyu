@@ -33,11 +33,14 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
 - `chime.py` reads the room and paces her joining in · `shape.py` each reply's shape · `reactions.py` + `emojis.py` · `vision.py` ·
   `commands.py` owner commands · `censor.py` + `slurs.txt` (a user's edits: `data/slurs.txt`) · `tray.py` runs her
   from the system tray · `settings_window.py` the setup/settings window · `gpu.py` the VRAM check.
+- `specialist.py` the specialist channel (Dec 23): its topic is whatever notes are in `data/notes/`. `examples/`: a set
+  to copy there (American history and folklore).
 - `memory.py` people.json · `chatlog.py` · `diary.py` · `meld.py` landed replies, vibe note · `melee.py`.
 - `install.sh` / `install.ps1` (Dec 11): one-line installers into `~/.local/share/gomihyu/{python,app}`
   (Windows: `%LOCALAPPDATA%\Gomihyu`), python-build-standalone pinned as AI-Melee pins it.
 - `data/` (gitignored): her files (people.json, chatlogs/, diary.json, earned_examples.jsonl,
-  melee_channel.json, gomi.log, logs/ with every earlier run's). `models/`: `Modelfile.bolt`. `tools/`:
+  melee_channel.json, specialist_channel.json, specialist_chatlogs/, notes/ (what she's a specialist in, about.txt says what
+  for), gomi.log, logs/ with every earlier run's). `models/`: `Modelfile.bolt`. `tools/`:
   `chat_check.py`, `vision_check.py`.
 - `finetuning/`: `gomihyu_seed.jsonl` (128 made-up chats, training only), `persona_guide.md` (read it
   before writing seed chats), `build_dataset.py`, `weekly.py` + `kaggle_train.py`. `archive/`: parked.
@@ -74,6 +77,12 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
   the server doesn't want her more PG.
 - Inspired by Satania, written fresh: a dozen-ish show quotes as style reference at most, never bulk
   dialogue. Streamers' lines are fine.
+- The specialist channel (the user, Dec 23): one channel where she's an expert, herself everywhere else. The topic is the
+  owner's, never built in ("users don't have to be forced to have the same America 1700s esque historian as I do"): the
+  code and its prompt name no topic, and no notes count until someone puts them in `data/notes/`. Facts come from notes
+  with a source, picked by code, never from a fine-tune (it teaches her how to talk, not facts) or a live lookup. A new
+  note is read in its source first. Its chat never reaches her diary or training. The user's own is for their MMO ("I'll
+  be the idea maker"); that repo is private and this one public, so its lore stays in `data/notes/`.
 - No channel summaries (out of scope), no RAG (5 people), no seed chats in her prompt (melon bread out of
   nowhere; `SEED_EXAMPLES=true` brings them back).
 - Server chat trains her (the members agreed); DMs never. Never commit chat logs, training data or the
@@ -119,6 +128,11 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
   regular spoke 8 times, 5 good and 2 bad; the cutoff of 8 once, bad. Watch the `Interest n/10 ... (too soon`,
   `No pause to join in on` and `answers what she said` log lines. Her lines at good moments were still bland;
   thinking (7-14s) helped them only a little. The yes/no for answers to her misses about half.
+- The specialist channel is untried live (Dec 23). On stock with thinking, through the bot's own reply path: right on
+  all the notes cover, 4-18s. Watch: ideas in a ramble whose words no note has (she skips them or calls them fine, and
+  the small print only warns when no note matched at all), answers that only say "they" about their subject (no source
+  line), and whether 1750-1850 in the user's `about.txt` is too wide a range to be a useful check. The user may bring
+  new history weekly: turn it into notes in a file of its own in `data/notes/`, not in the copy of the example set.
 - Live tuning: the `Read ... react n/10` / `Interest n/10` log lines → the thresholds, then `chime.py`'s
   anchors; `data/logs/` keeps every run's since Nov 24. Nov 23 at 8/8: 42 reads, interest 5-8 (half 7,
   never 9-10), 6 chime-ins in 12 hours. The run before, probably still at 6, chimed in 3 times in 3

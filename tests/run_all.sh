@@ -17,7 +17,7 @@ trap 'rm -rf "$WORK"' EXIT
 export GOMI_REPO="$WORK/repo"
 mkdir "$GOMI_REPO"
 cd "$ROOT"
-cp --parents -t "$GOMI_REPO" .env.example install.{sh,ps1} gomi/*.py gomi/{icon.png,slurs.txt} tools/*.py tests/test_*.py \
+cp --parents -t "$GOMI_REPO" .env.example install.{sh,ps1} gomi/*.py gomi/{icon.png,slurs.txt} examples/*.txt tools/*.py tests/test_*.py \
   finetuning/*.py finetuning/{gomihyu_seed,check_chats}.jsonl archive/discord-pipeline/*.py
 # A developer's exported settings can point at live services or private files, even without .env.
 while IFS='=' read -r key _; do

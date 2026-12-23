@@ -15,6 +15,9 @@ in a message aimed at her.
     "gomi goodnight" / "gomi go to sleep"                     -> says goodnight, writes her diary, shuts down
     "gomi post melee here" / "gomi melee results here"        -> this channel gets her Melee posts
     "gomi stop posting melee"                                 -> no channel gets them
+    "gomi specialist here" / "gomi be the specialist here"    -> in this channel she's a specialist in what
+                                                                data/notes/ is about (specialist.py)
+    "gomi stop specialist"                                    -> she's herself in that one too
 """
 
 import math
@@ -149,6 +152,24 @@ def melee_here_request(text: str) -> bool:
 def melee_stop_request(text: str) -> bool:
     """Whether the message asks her to stop posting about Melee matches."""
     return bool(m := MELEE_STOP.search(text)) and "?" not in text and not NOT_A_MELEE.search(text[:m.end()])
+
+
+# The whole message, nothing else in it: "we need a specialist here" is chat.
+_HER = r"(?:gomi(?:hyu)?|@\S+)"
+SPECIALIST_HERE = re.compile(rf"[\W_]*(?:{_HER}[\W_]+)?(?:be\s+)?(?:(?:the|a|our|my)\s+)?specialist\s+(?:mode\s+)?(?:in\s+)?here"
+                             rf"(?:[\W_]+(?:please|pls|{_HER}))*[\W_]*", re.IGNORECASE)
+SPECIALIST_STOP = re.compile(rf"[\W_]*(?:{_HER}[\W_]+)?(?:stop|quit|no\s+more)\s+(?:being\s+)?(?:(?:the|a|our|my)\s+)?specialist"
+                             rf"(?:\s+mode)?(?:\s+(?:in\s+)?here)?(?:[\W_]+(?:please|pls|{_HER}))*[\W_]*", re.IGNORECASE)
+
+
+def specialist_here_request(text: str) -> bool:
+    """Whether the message makes this channel the specialist one."""
+    return bool(SPECIALIST_HERE.fullmatch(text)) and "?" not in text
+
+
+def specialist_stop_request(text: str) -> bool:
+    """Whether the message ends the specialist channel."""
+    return bool(SPECIALIST_STOP.fullmatch(text)) and "?" not in text
 
 
 # "gg", "ggs", "gg wp", "good games", "gg gomi", "@Gomihyu gg": the whole message, nothing else in it.

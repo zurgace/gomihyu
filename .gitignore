@@ -35,6 +35,10 @@ finetuning/runs/
 # Where her Melee posts go ("gomi post melee here"); per server
 melee_channel.json
 melee_channel.json.tmp
+# The specialist channel (specialist.py): which one, and its chat
+specialist_channel.json
+specialist_channel.json.tmp
+specialist_chatlogs/
 
 # Model weights (e.g. the archived LFM2.5 Modelfile's GGUF)
 *.gguf

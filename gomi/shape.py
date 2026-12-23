@@ -128,8 +128,10 @@ def this_time(newest: str, mine: list[str], max_words: int, pending_raw: list[st
 
 
 def sentences_for(shape: dict) -> int:
-    """How many sentences a reply of this shape (this_time) may have, at most."""
-    return LINE_SENTENCES if shape["one_line"] else ROOM_SENTENCES if shape["room"] else MAX_SENTENCES
+    """How many sentences a reply of this shape (this_time) may have, at most. room_sentences: the specialist
+    channel's own size for a long post (specialist.py)."""
+    return (LINE_SENTENCES if shape["one_line"] else shape.get("room_sentences", ROOM_SENTENCES) if shape["room"]
+            else MAX_SENTENCES)
 
 
 def tidy(reply: str, room: bool = False) -> str:

@@ -179,7 +179,7 @@ def build_messages(transcript: list[str], mentioned: bool, speaker: str = "", fa
                    recaps: list[str] = (), vibe: list[str] = (), avatar: str = "", one_line: bool = False,
                    room: bool = False, ask_back: bool = True, emoji: bool = True, now: datetime | None = None,
                    addressed: list[str] = (), addressed_notes: dict[str, list[str]] | None = None,
-                   newest: str | None = None) -> list[dict]:
+                   newest: str | None = None, room_sentences: int = ROOM_SENTENCES) -> list[dict]:
     """Chat messages for the model: the persona, then the recent log plus what to do with it.
 
     mentioned: the latest line is aimed at her (an @mention, a reply to her, her name); if not, she's
@@ -236,7 +236,7 @@ def build_messages(transcript: list[str], mentioned: bool, speaker: str = "", fa
         + ("Match the moment, like a real Discord message: this one's a quick jab or comeback moment, so one "
            "short line. " if one_line else
            "Match the moment, like a real Discord message: they asked for something that takes room, so give "
-           f"the whole answer, as tight as you can: up to {ROOM_SENTENCES} sentences or a short list. " if room else
+           f"the whole answer, as tight as you can: up to {room_sentences} sentences or a short list. " if room else
            "Match the moment, like a real Discord message: 1 to 3 sentences, never more. ")
         + ("" if emoji else "No emojis in this one. ")
         + "Do not prefix your reply with your own name."

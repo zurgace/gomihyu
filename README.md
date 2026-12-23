@@ -65,6 +65,7 @@ finetuning/    the weekly fine-tune on Kaggle, and the made-up seed chats it tra
 tools/         model comparison (chat_check.py) and the vision check
 tests/         run_all.sh and a suite per feature, with Ollama, Discord and Kaggle faked
 models/        Modelfile.bolt, the Ollama model gomi-bolt
+examples/      notes to start from for the specialist channel
 install.sh     the Linux installer (install.ps1: Windows), into ~/.local/share/gomihyu (%LOCALAPPDATA%\Gomihyu)
 archive/       parked experiments
 data/          her memory, chat logs and diary (made on her first run, gitignored)
@@ -183,9 +184,35 @@ so she can't argue. Anyone else saying them just gets a normal reply.
 | `gomi goodnight` | writes and posts her diary, says goodnight, shuts down (💤) |
 | `gomi post melee here` / `gomi stop posting melee` | where her Melee posts go (🎮 / 🔕) |
 | `gg` (to her, or in the Melee channel) | ends a Melee session now |
+| `gomi specialist here` / `gomi stop specialist` | makes this [the specialist channel](#the-specialist-channel) (📚 / 📕) |
 
 Mute and quiet mode last `MUTE_MINUTES` (30) by default, and a restart clears them. Muting also drops
 the questions she hasn't answered yet: unmuting doesn't bring them back.
+
+## The specialist channel
+In one channel she can be an expert in whatever you like: calligraphy, a game's rules, the history behind the story
+you're writing. You choose the topic by giving her notes. Everywhere else she's her usual self.
+
+1. Put your notes in her `data/notes/` folder, as one or more `.txt` files. One note per line: the words that bring it
+   up, the fact (500 characters at most), and where it's from, with a `|` between them:
+   ```
+   sanpitsu, three brushes, calligrapher | The Sanpitsu, or "three brushes", are three famous calligraphers of the Heian period: Emperor Saga, Kukai and Tachibana no Hayanari. | https://en.wikipedia.org/wiki/Sanpitsu
+   ```
+2. Optional: say what the channel is for in `data/notes/about.txt`, in your own words (up to 3000 characters). Anyone in
+   the channel can ask her about it, so leave out secrets.
+3. Say "gomi specialist here" in the channel.
+
+- **Say her name** (or @ or reply to her) to ask her something or have an idea checked. A long post with many ideas gets
+  a line for each.
+- **She answers from your notes**, and small print under her post links the ones she used, or says the answer is from
+  memory: check those. She's only as right as the notes are.
+- **Add notes whenever you like**: they count from her next reply, no restart or training. A line she can't use is
+  skipped, and `data/gomi.log` says which. Long articles don't work as they are: ask any AI chat to turn one into lines
+  like the one above, then check them.
+- **Want one to start from?** Copy `examples/american_history.txt` into `data/notes/`: 129 notes on America in the 1700s
+  and 1800s, religion and folklore, for checking a game's or a story's ideas ("gomi machine guns in 1780?").
+- That channel's chat is kept in `data/specialist_chatlogs/`, out of her diary and her training. What was said there
+  before the command isn't.
 
 ## Melee
 [AI-Melee](https://github.com/zurgace/aimelee) has her play Mario or Fox against you. She posts **once per

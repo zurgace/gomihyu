@@ -1,0 +1,152 @@
+# Example notes for Gomi's specialist channel (README, "The specialist channel"): America in the 1700s and 1800s,
+# religion, and American, Korean, Chinese and Japanese folklore. Copy this file into data/notes/ to use it.
+# One note per line:   words that bring it up, separated by commas | the fact | where it's from (a link or a book)
+# Plurals, capitals and accents don't matter in the words. Keep a fact short, under about 300 characters.
+# Each of these was read in its source on Dec 23, 2026: check a new one the same way.
+
+# Weapons
+gun, musket, flintlock, firearm, brown bess, militia | The usual gun was a flintlock musket: smoothbore, loaded from the muzzle, one shot at a time. The British Army's "Brown Bess" served from 1722 to 1836. | https://en.wikipedia.org/wiki/Brown_Bess
+rifle, long rifle, kentucky rifle, pennsylvania rifle, hunting rifle | The American long rifle (Kentucky or Pennsylvania rifle) was the hunter's and frontiersman's gun: loaded from the muzzle, more accurate than a musket, used in the French and Indian War and the Revolution. | https://en.wikipedia.org/wiki/Long_rifle
+machine gun, gatling, gatling gun, rapid fire, automatic gun | The Gatling gun, several barrels firing fast, was invented in 1861. Nothing practical like it existed before; people had muskets and cannon. | https://en.wikipedia.org/wiki/Gatling_gun
+machine gun, maxim gun, automatic gun | The Maxim gun, a true machine gun worked by its own recoil, was invented in 1884. | https://en.wikipedia.org/wiki/Maxim_gun
+machine gun, puckle, puckle gun | An oddity: the Puckle gun, patented in Britain in 1718, was a big hand-worked flintlock revolver on a stand. A 1722 shipping list even calls it a "machine gun". It works as a rare inventor's curiosity. | https://en.wikipedia.org/wiki/Puckle_gun
+revolver, pistol, handgun, sidearm, six shooter, colt | Samuel Colt patented his revolver in 1836, the first practical one. Before that, pistols were single-shot flintlocks. Elisha Collier of Boston patented a flintlock revolver in Britain in 1818, a rarity. | https://en.wikipedia.org/wiki/Revolver
+repeating rifle, repeater, lever action, winchester, henry rifle, spencer rifle | Repeating rifles like the Henry and the Spencer date from 1860. | https://en.wikipedia.org/wiki/Repeating_rifle
+repeating rifle, repeater, air rifle, air gun, girardoni | The one early repeating rifle that saw real use was the Girardoni air rifle, made in Austria around 1779. Lewis and Clark carried one. | https://en.wikipedia.org/wiki/Girardoni_air_rifle
+percussion cap, caplock, gun in the rain | Percussion caps came in the early 1820s and let a muzzle-loader fire in any weather. Flintlocks before them were unreliable in the wet. | https://en.wikipedia.org/wiki/Percussion_cap
+bowie knife, bowie, fighting knife | The Bowie knife is from the early 1800s, made famous by James Bowie and the Sandbar Fight. | https://en.wikipedia.org/wiki/Bowie_knife
+dynamite, explosive, tnt, blasting, bomb | Dynamite was invented by Alfred Nobel in 1866 and patented in 1867. Before it, mines and armies blasted with black powder. | https://en.wikipedia.org/wiki/Dynamite
+tomahawk | The tomahawk is a one-handed axe used by many Indigenous peoples of North America. | https://en.wikipedia.org/wiki/Tomahawk
+
+# Everyday things
+match, matchstick, light a fire, light a lamp, light a candle | Friction matches are from 1826, by John Walker in England, on sale in 1827. Before that people struck flint and steel into tinder, or lit things from the hearth. | https://en.wikipedia.org/wiki/Match
+photograph, photo, photographer, photography, camera, daguerreotype | The daguerreotype, the first photography the public could use, came out in 1839. Before that you hired a painter. | https://en.wikipedia.org/wiki/Daguerreotype
+barbed wire, wire fence, fence | The barbed wire that spread is Glidden's, patented in 1874; the first US patent was in 1867. Before that farms had wooden rail fences and stone walls. | https://en.wikipedia.org/wiki/Barbed_wire
+canned food, canning, tin can, can of food, canned | Canning is from 1809-1810: Nicolas Appert sealed food in glass jars, and the tin can was patented in Britain in 1810. Before that food was salted, smoked, dried or pickled. | https://en.wikipedia.org/wiki/Canning
+lamp, lantern, oil lamp, kerosene, kerosene lamp | The kerosene lamp is from 1853. Before that lamps and lanterns burned whale oil or other fats, or held a candle. | https://en.wikipedia.org/wiki/Kerosene_lamp
+lamp, oil lamp, argand | The Argand lamp, a much brighter oil lamp, was invented in 1780. | https://en.wikipedia.org/wiki/Argand_lamp
+street light, street lamp, streetlight, streetlamp, lamp post, lamppost, gas light, gaslight, gas lamp | Gas lighting was shown in Britain in the 1790s and spread through cities in the early 1800s. Street lamps before that burned oil. Electric light took over only from the late 1800s. | https://en.wikipedia.org/wiki/Gas_lighting
+whale oil, whaling, whaler | Whale oil, boiled out of blubber, was the common lamp oil before kerosene. | https://en.wikipedia.org/wiki/Whale_oil
+stove, fireplace, franklin stove, wood stove | Benjamin Franklin invented the Franklin stove, a metal-lined fireplace, in 1742. | https://en.wikipedia.org/wiki/Franklin_stove
+sewing machine, sew, sewing | The first design for a sewing machine is from 1790; the ones that sold are Elias Howe's (1845) and Singer's (1851). Before that tailors sewed everything by hand. | https://en.wikipedia.org/wiki/Sewing_machine
+zipper, zip up | Zippers start in 1892 and got the name in 1923. Clothes closed with buttons, hooks, pins and laces. | https://en.wikipedia.org/wiki/Zipper
+jeans, blue jeans, denim | Riveted blue jeans were patented by Davis and Levi Strauss in 1873. | https://en.wikipedia.org/wiki/Jeans
+cowboy hat, stetson | The classic cowboy hat is John B. Stetson's: he founded his company in 1865. | https://en.wikipedia.org/wiki/Stetson
+glasses, eyeglasses, spectacles, bifocals | Benjamin Franklin is generally credited with bifocals, though maybe others came first. Plain spectacles are much older, so an old shopkeeper can have a pair. | https://en.wikipedia.org/wiki/Bifocals
+ice, icebox, refrigerator, fridge, ice trade, cold drink | The ice trade began in 1806, when Frederic Tudor of New England started shipping cut winter ice. No refrigerators: ice was cut from lakes and stored. | https://en.wikipedia.org/wiki/Ice_trade
+coca cola, coke, cola, soda | Coca-Cola was invented in Atlanta in the late 1800s by John Pemberton, first sold as a patent medicine. | https://en.wikipedia.org/wiki/Coca-Cola
+coffee, coffeehouse, tea | After the Boston Tea Party of 1773 many Americans swore off tea, and demand for coffee jumped during the Revolution. | https://en.wikipedia.org/wiki/Coffee
+baseball | The Knickerbocker Rules that shaped modern baseball were written in New York in 1845. Older bat-and-ball games came from England before that. | https://en.wikipedia.org/wiki/Baseball
+poker, card game, gambling, gamble | Poker spread on Mississippi riverboats and around New Orleans in the early 1800s; an early description is from a steamboat in 1829. | https://en.wikipedia.org/wiki/Poker
+banjo | African Americans made the early banjos, from African instruments. Minstrel shows spread it across the country in the 1800s. | https://en.wikipedia.org/wiki/Banjo
+harmonica, mouth organ | The harmonica appeared in Vienna in the early 1820s. | https://en.wikipedia.org/wiki/Harmonica
+
+# Travel and news
+steamboat, steamship, paddle boat, riverboat | John Fitch ran a steamboat on the Delaware in 1787, but it failed as a business. | https://en.wikipedia.org/wiki/Steamboat
+steamboat, steamship, paddle boat, riverboat, fulton, clermont | Robert Fulton's North River Steamboat of 1807, New York to Albany on the Hudson, proved steam could pay. | https://en.wikipedia.org/wiki/North_River_Steamboat
+train, railroad, railway, locomotive, steam engine | The Baltimore and Ohio, the first steam railroad open to the public in the US, was chartered in 1827 and opened its first 13 miles in 1830. | https://en.wikipedia.org/wiki/Baltimore_and_Ohio_Railroad
+transcontinental, transcontinental railroad, golden spike | The first railroad across the continent was built from 1863 and opened on May 10, 1869. | https://en.wikipedia.org/wiki/First_transcontinental_railroad
+telegraph, morse, morse code | Morse sent his famous telegraph message from Washington to Baltimore on May 24, 1844. Before that news moved as fast as a horse or a ship. | https://en.wikipedia.org/wiki/Electrical_telegraph
+telephone, phone | Alexander Graham Bell patented the telephone in 1876. | https://en.wikipedia.org/wiki/Telephone
+canal, erie canal | The Erie Canal, from the Hudson to Lake Erie, was begun in 1817 and opened on October 26, 1825. | https://en.wikipedia.org/wiki/Erie_Canal
+wagon, covered wagon, conestoga, conestoga wagon | The Conestoga, the big horse-drawn freight wagon, was in use in Pennsylvania by 1717. Canals and railroads replaced it in the 1800s. | https://en.wikipedia.org/wiki/Conestoga_wagon
+oregon trail, wagon train | Fur traders laid the Oregon Trail between about 1811 and 1840. The first migrant wagon train was organized in 1836, and traffic was heaviest from 1846. | https://en.wikipedia.org/wiki/Oregon_Trail
+post office, mail, mailman, postman, letter carrier | The US Post Office Department was set up on February 20, 1792. | https://en.wikipedia.org/wiki/United_States_Post_Office_Department
+pony express | The Pony Express ran for only 18 months from 1860, Missouri to California in about 10 days. | https://en.wikipedia.org/wiki/Pony_Express
+bicycle, bike | Bicycles were invented in Europe in the 1800s; the modern shape is from about 1885. | https://en.wikipedia.org/wiki/Bicycle
+balloon, hot air balloon, airship, flying machine | People first flew free in a hot air balloon in Paris on November 21, 1783, in one made by the Montgolfier brothers. | https://en.wikipedia.org/wiki/Hot_air_balloon
+lighthouse, boston light | The first lighthouse in what's now the US was Boston Light, 1716. The British blew it up in 1776; it was rebuilt in 1783. | https://en.wikipedia.org/wiki/Boston_Light
+lighthouse, portland head, portland head light | Portland Head Light in Cape Elizabeth, Maine, was completed in 1791, the first lighthouse the US government built. | https://en.wikipedia.org/wiki/Portland_Head_Light
+
+# Money, work and towns
+dollar, money, coin, currency, mint | The US dollar was created by the Coinage Act of April 2, 1792. | https://en.wikipedia.org/wiki/Coinage_Act_of_1792
+dollar, money, coin, currency, spanish dollar, piece of eight, doubloon | The everyday big coin was the Spanish dollar, the "piece of eight". It stayed legal money in the US until 1857. | https://en.wikipedia.org/wiki/Spanish_dollar
+bank, banker, banking | The first chartered bank in the US, the Bank of North America, opened in Philadelphia on January 7, 1782. | https://en.wikipedia.org/wiki/Bank_of_North_America
+stock exchange, stock market, wall street, buttonwood, stockbroker | The New York Stock Exchange dates itself to the Buttonwood Agreement: 24 stockbrokers signed it outside 68 Wall Street on May 17, 1792. | https://en.wikipedia.org/wiki/Buttonwood_Agreement
+falmouth, portland, mowat, burning of falmouth | Falmouth, now Portland, Maine, was burned on October 18, 1775 by a Royal Navy fleet under Captain Henry Mowat. It was in Massachusetts then, and isn't today's Falmouth, Maine. | https://en.wikipedia.org/wiki/Burning_of_Falmouth
+new york fire, great fire, fire of 1776 | In New York's Great Fire of September 20-21, 1776, the west side burned while the British had just taken the city. | https://en.wikipedia.org/wiki/Great_Fire_of_New_York_(1776)
+new york fire, great fire, fire of 1835 | New York's Great Fire of 1835 destroyed hundreds of buildings on 17 blocks and killed two people. The city had no reliable water supply. | https://en.wikipedia.org/wiki/Great_Fire_of_New_York
+firefighter, fireman, firemen, fire company, fire companies, fire brigade, fire department, volunteer fire | New York's volunteer firemen were set up in 1737 with 30 men, excused from jury and militia duty. The state replaced them with a paid department in 1865. | https://en.wikipedia.org/wiki/New_York_City_Fire_Department
+police, policeman, cop, town guard, city guard, constable, sheriff | New York's police force dates from May 23, 1845. Before that American towns got by with constables, sheriffs, night watchmen and the militia. | https://en.wikipedia.org/wiki/New_York_City_Police_Department
+richmond, richmond virginia, william byrd | Richmond was laid out in 1737 for the planter William Byrd II. Its river falls and canal made it an industrial town after the Revolution, with ironworks and flour mills. | https://en.wikipedia.org/wiki/Richmond,_Virginia
+cotton gin, cotton | Eli Whitney built his cotton gin in 1793 and patented it in 1794. | https://en.wikipedia.org/wiki/Cotton_gin
+steel, bessemer, steel mill | Cheap mass-made steel starts with the Bessemer process, patented in 1856. Before that steel was costly and most ironwork was wrought or cast iron. | https://en.wikipedia.org/wiki/Bessemer_process
+scrip, company scrip, company store, company town | Scrip was a company's own money, good only at its own store, which kept workers in debt. Coal companies in Kentucky, Virginia and West Virginia used most of it. It became illegal in the US in 1938. | https://en.wikipedia.org/wiki/Company_scrip
+gold rush, gold mine, gold, georgia gold rush | Georgia's gold rush started in 1829 around Dahlonega, after an earlier one in North Carolina. | https://en.wikipedia.org/wiki/Georgia_Gold_Rush
+gold rush, gold, california gold rush, forty niner | The California gold rush began on January 24, 1848; 1849 was its peak year for arrivals. | https://en.wikipedia.org/wiki/California_gold_rush
+saloon | The first saloon was at Brown's Hole, Wyoming, in 1822, for fur trappers; their heyday was around 1880. Eastern towns had taverns and inns. | https://en.wikipedia.org/wiki/Western_saloon
+cowboy, cattle drive, vaquero, ranch, rancher | The American cowboy is a figure of the late 1800s, after the Civil War, and learned the trade from the vaqueros of northern Mexico. | https://en.wikipedia.org/wiki/Cowboy
+slave, slavery, enslaved, plantation, abolition | Slavery was legal somewhere in the colonies and the US through all of this period, mostly in the South, until 1865. | https://en.wikipedia.org/wiki/Slavery_in_the_United_States
+
+# War and the map
+french and indian war, seven years war | The French and Indian War ran from 1754 to 1763: Britain against France, each with Indigenous allies. | https://en.wikipedia.org/wiki/French_and_Indian_War
+american revolution, revolution, revolutionary war, war of independence, redcoat | The Revolutionary War ran from April 19, 1775 to September 3, 1783. | https://en.wikipedia.org/wiki/American_Revolutionary_War
+tea party, boston tea party, tea | The Boston Tea Party was on December 16, 1773. | https://en.wikipedia.org/wiki/Boston_Tea_Party
+war of 1812 | The War of 1812, the US against Britain, was declared on June 18, 1812 and ended in February 1815. | https://en.wikipedia.org/wiki/War_of_1812
+louisiana purchase, louisiana | The US bought Louisiana from France in 1803. | https://en.wikipedia.org/wiki/Louisiana_Purchase
+lewis and clark, expedition | Lewis and Clark set out on May 14, 1804, reached the Pacific in 1805 and were back on September 23, 1806. | https://en.wikipedia.org/wiki/Lewis_and_Clark_Expedition
+florida, spanish florida | Spain gave Florida to the US in the Adams-Onis Treaty, signed on February 22, 1819. | https://en.wikipedia.org/wiki/Adams%E2%80%93On%C3%ADs_Treaty
+texas, texas revolution, alamo | Texas broke from Mexico in the revolution of October 1835 to April 1836. It became a US state in 1845. | https://en.wikipedia.org/wiki/Texas_Revolution
+mexican cession, california, new mexico | Mexico gave up California and the Southwest in the Treaty of Guadalupe Hidalgo in 1848. | https://en.wikipedia.org/wiki/Mexican_Cession
+oregon, oregon treaty | Britain and the US divided the Oregon country by the treaty of June 15, 1846. | https://en.wikipedia.org/wiki/Oregon_Treaty
+cumberland gap, wilderness road, daniel boone, boone, appalachian | Daniel Boone blazed the Wilderness Road through the Cumberland Gap in 1775, one of the two main ways for settlers into Kentucky. | https://en.wikipedia.org/wiki/Wilderness_Road
+wabanaki, abenaki, penobscot, native american, indigenous, tribe | Maine is the homeland of the Wabanaki, the "People of the Dawn", a confederation of five Algonquian nations, among them the Abenaki and the Mi'kmaq. They're real peoples who are still there. | https://en.wikipedia.org/wiki/Wabanaki_Confederacy
+cherokee, trail of tears, creek nation, indian removal | On the Trail of Tears, 1830 to 1850, the US drove about 60,000 people of five Southeastern nations from their lands. The Cherokee were forced out in 1838, after gold was found in Georgia. | https://en.wikipedia.org/wiki/Trail_of_Tears
+
+# Religion and belief
+great awakening, revival, preacher, sermon | The First Great Awakening, a wave of Protestant revivals, swept the colonies in the 1730s and 1740s. | https://en.wikipedia.org/wiki/First_Great_Awakening
+great awakening, revival, preacher, methodist, baptist | The Second Great Awakening began in Kentucky and Tennessee in the 1790s and early 1800s, among Presbyterians, Methodists and Baptists. | https://en.wikipedia.org/wiki/Second_Great_Awakening
+camp meeting, cane ridge, tent revival | The Cane Ridge Revival in Kentucky, August 6 to 12 or 13, 1801, was a huge open-air camp meeting. | https://en.wikipedia.org/wiki/Cane_Ridge_Revival
+catholic, catholic priest, priest, catholic church, nun | Massachusetts, which included Maine, banned Catholic priests by laws of 1647 and 1700, on pain of prison or death. A Catholic priest in a colonial New England town would be there illegally; Maryland was founded by Catholics. | https://en.wikipedia.org/wiki/Catholic_Church_in_the_Thirteen_Colonies
+witch, witchcraft, witch trial, salem | The Salem witch trials ran from February 1692 to May 1693. Massachusetts called them unlawful in 1702. | https://en.wikipedia.org/wiki/Salem_witch_trials
+cunning folk, cunning woman, cunning man, folk magic, wise woman, folk healer | Cunning folk were village magic-workers in Britain until the early 1900s. People paid them to undo witchcraft, find thieves and lost things, tell fortunes, heal and stir up love, with charms, herbs and often prayers. | https://en.wikipedia.org/wiki/Cunning_folk_in_Britain
+shaker | The Shakers came from England and settled at Watervliet, New York, in 1774. They lived in celibate communes, with men and women equal. | https://en.wikipedia.org/wiki/Shakers
+spiritualism, seance, spirit medium, fox sisters, talk to the dead | Spiritualism, talking to the dead through mediums, grew out of the Fox sisters of New York and their "spirit rappings". One of them called it a hoax in 1888. | https://en.wikipedia.org/wiki/Fox_sisters
+ouija, spirit board, ouija board | The Ouija board was patented in 1891, as a parlor game. | https://en.wikipedia.org/wiki/Ouija
+freemason, freemasonry, secret society, mason lodge | The Freemasons' Grand Lodge of England dates from 1717, and it named a Grand Master for North America, in Pennsylvania, in 1731. | https://en.wikipedia.org/wiki/Freemasonry
+nehushtan, bronze serpent, brazen serpent, serpent on a pole | Nehushtan is the bronze serpent Moses put on a pole to heal snakebites (Numbers 21). Israelites later made offerings to it, so King Hezekiah broke it in pieces (2 Kings 18:4). | https://en.wikipedia.org/wiki/Nehushtan
+queen of heaven | The "Queen of Heaven" is a goddess whose worship the prophet Jeremiah condemns in the Bible. She may be Astarte; Inanna and Isis had the title too. | https://en.wikipedia.org/wiki/Queen_of_Heaven_(antiquity)
+seven seals, book of revelation, revelation, four horsemen | In the Book of Revelation a scroll is closed with seven seals. Opening the first four sets loose the Four Horsemen. | https://en.wikipedia.org/wiki/Seven_seals
+
+# American and Old World legends
+fountain of youth, ponce de leon, bimini | Tales of a fountain of youth go back to Herodotus and the Alexander Romance. In the 1500s the legend got attached to Juan Ponce de Leon, first governor of Puerto Rico. | https://en.wikipedia.org/wiki/Fountain_of_Youth
+prester john | Prester John was a legendary Christian priest-king whose lost realm Europeans kept looking for. | https://en.wikipedia.org/wiki/Prester_John
+quivira, coronado, etzanoa | Quivira was a real place of the ancestral Wichita people in central Kansas. Coronado reached it in 1541. | https://en.wikipedia.org/wiki/Quivira
+strait of anian, northwest passage | The Strait of Anian was a half-mythical strait on maps from about 1560, thought to lead to the Northwest Passage. The real one, the Bering Strait, was found in 1728. | https://en.wikipedia.org/wiki/Strait_of_Ani%C3%A1n
+lady in blue, blue nun, agreda | The Lady in Blue is Maria de Agreda, a Spanish nun (1602-1665) who said angels carried her to the Jumano people of Texas and New Mexico, between 1620 and 1623, while she stayed in Spain. | https://en.wikipedia.org/wiki/Mary_of_Jesus_of_%C3%81greda
+tommyknocker, knocker, mine spirit, mine ghost | Knockers are little underground folk of Cornish mines who knock on the walls. Welsh and Cornish miners brought the Tommyknockers to western Pennsylvania in the 1820s, later to Colorado, Nevada and California. | https://en.wikipedia.org/wiki/Knocker_(folklore)
+headless horseman, sleepy hollow, ichabod | The Headless Horseman is from "The Legend of Sleepy Hollow", a story Washington Irving published in 1820. | https://en.wikipedia.org/wiki/The_Legend_of_Sleepy_Hollow
+jersey devil, leeds devil | The Jersey Devil haunts New Jersey's Pine Barrens. The story says a Mother Leeds cursed her thirteenth child in 1735. | https://en.wikipedia.org/wiki/Jersey_Devil
+johnny appleseed, apple tree | Johnny Appleseed was real: John Chapman (1774-1845), who planted apple trees from seed across Pennsylvania, Ohio, Indiana and Illinois. | https://en.wikipedia.org/wiki/Johnny_Appleseed
+paul bunyan, giant lumberjack | Paul Bunyan, the giant lumberjack, comes from North American loggers' tales, first printed in 1893. | https://en.wikipedia.org/wiki/Paul_Bunyan
+christmas, christmas tree | Hessian soldiers put up the first Christmas trees known in North America in Quebec in 1781. The custom spread across the US mostly in 1850-1860. | https://en.wikipedia.org/wiki/Christmas_tree
+christmas, santa, santa claus, saint nicholas | "A Visit from St. Nicholas" ("'Twas the night before Christmas") was first published in 1823. | https://en.wikipedia.org/wiki/A_Visit_from_St._Nicholas
+halloween, trick or treat, jack o lantern | Irish and Scottish immigrants made Halloween big in North America in the 1800s. Before that it was hardly kept, and New England's Puritans opposed it. | https://en.wikipedia.org/wiki/Halloween
+
+# Korea
+dangun, tangun, ungnyeo, hwanung, bear and tiger, bear and the tiger, mugwort | A bear and a tiger prayed to Hwanung, a divine king, to become human. He gave each 20 cloves of garlic and mugwort: eat only that, out of the sun, for 100 days. The tiger left after about 20 days; the bear became a woman, Ungnyeo, on day 21. She's the mother of Dangun. | https://en.wikipedia.org/wiki/Ungnyeo
+dangun, tangun, gojoseon, first korean kingdom | Dangun is the legendary founder of Gojoseon, the first Korean kingdom, traditionally in 2333 BC. The oldest surviving telling is in the Samguk yusa, from the 1200s. | https://en.wikipedia.org/wiki/Dangun
+dokkaebi, korean goblin, korean ogre, goblin | Dokkaebi are Korean goblins born when a spirit takes over an old thing, like a broom. They prank travelers and challenge them to wrestle; go for their right side. They own a hat of invisibility and a club that summons things, and blue fire announces them. | https://en.wikipedia.org/wiki/Dokkaebi
+gumiho, kumiho, nine tailed fox, fox spirit | The gumiho is Korea's nine-tailed fox, a magical fox in stories of the Joseon dynasty. | https://en.wikipedia.org/wiki/Kumiho
+jangseung, village guardian, totem pole, guardian pole | Jangseung are carved wooden poles at the edge of a Korean village: they marked the border and scared demons off. | https://en.wikipedia.org/wiki/Jangseung
+mudang, korean shaman, shaman, shamanism, musok | Korea's shamans are called mudang, and records of them go back to the 1100s. | https://en.wikipedia.org/wiki/Korean_shamanism
+celadon, korean pottery, goryeo | Celadon is green-glazed pottery. Korea's classic celadon is from the Goryeo period (918-1392), at its best in the early 1100s, so in the 1700s it's an old and treasured art. | https://en.wikipedia.org/wiki/Korean_pottery_and_porcelain
+korean, korean immigrant, korean american | Koreans first came to the US in small numbers around 1884. The first group of workers reached Hawaii on January 13, 1903. None are recorded in America in the 1700s. | https://en.wikipedia.org/wiki/Korean_Americans
+korean catholic, korean christian, christianity in korea | Christianity in Korea began in 1784 with Yi Seung-hun, baptized in China. A century of persecution killed thousands. | https://en.wikipedia.org/wiki/Catholic_Church_in_South_Korea
+
+# China and Japan
+taoism, taoist, daoism, daoist, tao | Taoism is a philosophy and religion from China about living in harmony with the Tao, "the Way". In practice it has talismans, exorcism, alchemy and the search for immortality. | https://en.wikipedia.org/wiki/Taoism
+talisman, fulu, paper charm, ofuda, paper talisman | Fulu are Taoist talismans: magic writing painted by a priest, unreadable on purpose, used to command spirits, drive out demons and cure illness. | https://en.wikipedia.org/wiki/Fulu
+alchemy, inner alchemy, neidan, alchemist | In Taoist inner alchemy (neidan) the body is the cauldron: breath, essence and spirit are refined by meditation to live long and become immortal. | https://en.wikipedia.org/wiki/Neidan
+alchemy, alchemist, elixir, waidan, potion of immortality | Outer alchemy (waidan) cooked minerals and metals into elixirs of immortality. Several Tang emperors died of elixir poisoning. | https://en.wikipedia.org/wiki/Waidan
+eight immortals, lu dongbin | The Eight Immortals are Chinese legends, most said to be born under the Tang or Song. Each one's power can pass into an object that gives life or destroys evil. Lu Dongbin, a scholar, is seen as their leader. | https://en.wikipedia.org/wiki/Eight_Immortals
+penglai, island of immortals | Penglai is a legendary island of immortals at the eastern end of the Bohai Sea. | https://en.wikipedia.org/wiki/Mount_Penglai
+xu fu, elixir, elixir of life | Xu Fu was sent to sea to find the elixir of life, between 219 and 210 BC, and never came back from the second voyage. | https://en.wikipedia.org/wiki/Xu_Fu
+queen mother of the west, xiwangmu | The Queen Mother of the West is a Chinese mother goddess who gives prosperity, long life and eternal bliss. | https://en.wikipedia.org/wiki/Queen_Mother_of_the_West
+jiangshi, hopping vampire, chinese vampire, chinese zombie, undead | The jiangshi is a stiff, hopping Chinese corpse that feeds on life force. Qing scholars wrote about them in the 1700s. One idea behind it: "corpse-drivers" carried the dead home on bamboo poles, so they seemed to hop. | https://en.wikipedia.org/wiki/Jiangshi
+five elements, wuxing, chinese elements | China's five elements (wuxing) are wood, fire, earth, metal and water, a scheme from the Han dynasty. There's no air in it, unlike the Western four. | https://en.wikipedia.org/wiki/Wuxing_(Chinese_philosophy)
+taoist temple, chinese temple, joss house, weaverville | Chinese gold miners built a Taoist temple in Weaverville, California, in 1853; today's building is from 1874. There were none in America in the 1700s. | https://en.wikipedia.org/wiki/Weaverville_Joss_House_State_Historic_Park
+taoist temple, chinese temple, tin how | San Francisco's Tin How Temple is said to date from about 1852. | https://en.wikipedia.org/wiki/Tin_How_Temple
+chinese immigrant, chinese american, chinatown, chinese worker, chinese in america | Chinese immigration to the US began in the 1800s: the California gold rush in the 1850s, then the railroad in the 1860s. A law shut most of them out in 1882. | https://en.wikipedia.org/wiki/History_of_Chinese_Americans
+onmyodo, onmyoji, japanese magic | Onmyodo is Japan's own yin-yang magic, from the late 600s on, run by the imperial court. It was banned as superstition in the mid-1800s. | https://en.wikipedia.org/wiki/Onmy%C5%8Dd%C5%8D
+japan, japanese, samurai, sakoku | Japan was closed to almost all foreigners by laws of 1633-1639, until Commodore Perry's ships came in 1853. | https://en.wikipedia.org/wiki/Sakoku
