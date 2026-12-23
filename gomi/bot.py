@@ -254,6 +254,8 @@ quiet_until = {}
 memory = PeopleMemory(PEOPLE_FILE, MAX_FACTS_PER_PERSON, MAX_LEARNED_PER_PERSON)
 chat_log = ChatLog(CHAT_LOG_DIR)
 specialist_log = ChatLog(SPECIALIST_LOG_DIR)
+BLOCKED_AGAIN_SECONDS = 600  # the same reason again this much later: the first notice may have been missed
+blocked_said: dict[str, float] = {}  # why Discord refused her (say_blocked) -> time.monotonic() when she last said so
 diary = Diary(DIARY_FILE)
 # held while she writes her diary, so a shutdown waits for a catch-up that's still going
 diary_lock = asyncio.Lock()
@@ -668,6 +670,7 @@ async def send_reply(channel: discord.abc.Messageable, channel_id: int, reply: s
     except (discord.HTTPException, aiohttp.ClientError, OSError) as e:
         # A timeout can follow remote acceptance. Treat it as terminal/unknown, never auto-resend.
         log.warning(f"Couldn't post in {channel_label(channel)}: {e}")
+        say_blocked(channel)
         return False
     talks[channel_id].said(time.time())
     lines = history[channel_id]
@@ -890,12 +893,36 @@ async def delete_posts(message: discord.Message, count: int) -> None:
     await react(message, DELETED_EMOJI if deleted else NOTHING_TO_DELETE_EMOJI)
 
 
+def say_blocked(channel) -> None:
+    """After Discord refused her a post or reaction: log why, in a line tray.py shows as a notice. On 2026-12-23 she was
+    timed out for a day, which looked like she was ignoring everyone, and the log only said "Missing Access"."""
+    me = getattr(getattr(channel, "guild", None), "me", None)
+    if me is None:
+        return
+    if me.is_timed_out():
+        until = me.timed_out_until.astimezone()
+        why = (f"She's timed out until {until:%a %b} {until.day}, {until:%I:%M %p}. To end it, right-click her in the "
+               "member list and pick Remove Timeout.")
+    else:
+        allowed = channel.permissions_for(me)
+        send = "send_messages_in_threads" if isinstance(channel, discord.Thread) else "send_messages"
+        missing = [name.replace("_", " ").title() for name in ("view_channel", send, "read_message_history", "add_reactions")
+                   if not getattr(allowed, name)]
+        if not missing:
+            return  # something else, e.g. they blocked her, so she can't react to them
+        why = f"In {channel_label(channel)} she isn't allowed: {', '.join(missing)}. Turn it on in the channel's Permissions."
+    if time.monotonic() - blocked_said.get(why, float("-inf")) >= BLOCKED_AGAIN_SECONDS:
+        blocked_said[why] = time.monotonic()
+        log.warning(f"Discord won't let her post: {why}")  # tray.py looks for these words
+
+
 async def react(message: discord.Message, emoji: str | discord.Emoji) -> None:
     try:
         await message.add_reaction(emoji)
         log.info(f"Reacted {emoji} to {message.author.name}")
     except discord.HTTPException as e:  # e.g. the bot lacks the Add Reactions permission
         log.warning(f"Couldn't react {emoji} to {message.author.name}: {e}")
+        say_blocked(message.channel)
 
 
 def replying_to_her(message: discord.Message) -> bool:
@@ -1298,6 +1325,9 @@ async def take_turn(channel: discord.abc.Messageable, channel_id: int, for_her: 
     async with lock:
         try:
             await converse(channel, channel_id, for_her, addressed)
+        except discord.Forbidden as e:  # refused before she wrote anything: what's waiting is answered on her next turn
+            log.warning(f"Couldn't answer in {channel_label(channel)}: {e}")
+            say_blocked(channel)
         finally:
             pending_followup.pop(channel_id, None)
 
@@ -1471,8 +1501,10 @@ async def watch_melee() -> None:
         try:
             if outbox.is_dir():
                 stalled = await post_session(outbox)
-        except Exception:
+        except Exception as e:
             log.exception("Posting Melee results failed; trying again")
+            if isinstance(e, discord.Forbidden):
+                say_blocked(client.get_channel(melee_channel()))
             stalled = True
         # Ollama down or a bad file: wait a minute rather than fail every 5 seconds.
         await asyncio.sleep(MELEE_RETRY_SECONDS if stalled else MELEE_CHECK_SECONDS)
@@ -1624,6 +1656,7 @@ async def post_diary() -> None:
             # gone, no Send Messages there, or a dropped connection: never resent, as in send_reply
             except (discord.HTTPException, aiohttp.ClientError, OSError) as e:
                 log.warning(f"Couldn't post her diary in {where}: {e}")
+                say_blocked(client.get_channel(channel_id))
                 continue
             log.info(f"Posted her diary in {where} ({len(recaps)} entr{'ies' if len(recaps) != 1 else 'y'})")
         diary.mark_posted(waiting)

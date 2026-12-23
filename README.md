@@ -98,8 +98,9 @@ For working on her; the installer above does all of this.
    **As an app** (no console): `venv/bin/python -m gomi.tray` (Qt, from `requirements.txt`) puts her
    icon in the system tray. Right-click it for **Settings…** (the setup window above), **Open log** (what
    the console showed is in `data/gomi.log`, earlier runs in `data/logs/`) and **Shut down** (the Ctrl+C
-   above; click again to skip the diary). The icon goes when she stops, with a notification if she crashed. To start
-   her from the app menu (search "Gomi"), once, in the repo folder:
+   above; click again to skip the diary). The icon goes when she stops, with a notification if she crashed. Another
+   one says why when Discord won't let her post: she's timed out, or a permission is off. To start her from the app
+   menu (search "Gomi"), once, in the repo folder:
    ```bash
    sed "s|GOMI_DIR|$PWD|g" gomi/gomihyu.desktop > ~/.local/share/applications/gomihyu.desktop
    ```

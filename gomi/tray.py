@@ -9,17 +9,21 @@ open just for gomi ... be able to shut down gomi by the app too").
 Runs her (python -m gomi) as is, her console output going to data/gomi.log (earlier runs in data/logs/,
 named by when they ended). Right-click the icon: "Settings…" (settings_window.py; saving there offers to
 restart her: her normal shutdown, then a start), "Open log" (the read lines for tuning the thresholds are
-there now), "Shut down" (Ctrl+C: she writes her diary first; clicking again skips it). The icon goes once she's
-stopped, however she stopped ("gomi goodnight" too), with a notification if she crashed; and she stops if
-the tray goes. Without a token in .env (a first install), the settings window opens instead, and she starts
-from its Start button (user, 2026-12-11); so it does when she stops with an error before getting onto Discord
-(user, Dec 11: "open the settings window when she crashes at login"), whose Check then says why.
+there now), "Shut down" (Ctrl+C: she writes her diary first; clicking again skips it). The icon goes once
+she's stopped, however she stopped ("gomi goodnight" too), with a notification if she crashed; and she stops
+if the tray goes. When Discord won't let her post (timed out, a permission off), a notification says why
+(user, 2026-12-23: a day's timeout looked like she was ignoring them): bot.py's say_blocked logs it, and
+check() reads it there. Without a token in .env (a first install), the settings window opens instead, and
+she starts from its Start button (user, 2026-12-11); so it does when she stops with an error before getting
+onto Discord (user, Dec 11: "open the settings window when she crashes at login"), whose Check then says
+why.
 
 Windows has no SIGTERM: she runs with GOMI_STOP_ON_EOF, and bot.py takes the end of her input like Ctrl+C.
 """
 
 import ctypes
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -37,6 +41,7 @@ from gomi.settings_window import RED, SettingsWindow, open_externally, say, toke
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 LOG = ROOT / "data" / "gomi.log"
+BLOCKED = re.compile(r"^\S+ \S+ WARNING Discord won't let her post: (.+)$", re.MULTILINE)  # bot.py, say_blocked
 PR_SET_PDEATHSIG = 1
 # Looked up before any fork: once Qt's threads run (a first install, a restart), a lookup in the child could deadlock.
 PRCTL = ctypes.CDLL(None).prctl if sys.platform == "linux" else None
@@ -53,6 +58,7 @@ def tray(app: QApplication, bot: subprocess.Popen, start) -> QSystemTrayIcon:
     stop = menu.addAction("Shut down")
     stopping = again = killed = False  # her shutdown has begun; she starts again once she's off; she was killed
     window = None
+    heard = 0  # bytes of her log already looked through for notices
 
     def shut_down(restart=False):
         nonlocal stopping, again, killed
@@ -82,12 +88,25 @@ def tray(app: QApplication, bot: subprocess.Popen, start) -> QSystemTrayIcon:
         window.raise_()
         window.activateWindow()
 
+    def tell_blocked():
+        nonlocal heard
+        if not LOG.exists():
+            return
+        with open(LOG, "rb") as log:
+            log.seek(heard)
+            new = log.read()
+        new = new[:new.rfind(b"\n") + 1]  # a line she's still writing waits for the next look
+        heard += len(new)
+        for why in BLOCKED.findall(new.decode("utf-8", "replace")):
+            icon.showMessage("Gomi can't post", why.strip(), QSystemTrayIcon.MessageIcon.Warning)
+
     def check():
-        nonlocal bot, stopping, again
+        nonlocal bot, stopping, again, heard
+        tell_blocked()
         if (code := bot.poll()) is None:
             return
         if again:
-            bot, stopping, again = start(), False, False
+            bot, stopping, again, heard = start(), False, False, 0  # a new log
             stop.setText("Shut down")
             icon.setToolTip("Gomi")
             return

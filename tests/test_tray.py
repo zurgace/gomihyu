@@ -3,7 +3,7 @@ import os as _os; REPO, TMP = _os.environ["GOMI_REPO"], _os.environ["GOMI_TMP"] 
 # her input (again: kills her, which isn't a crash), the tray quits when she exits (later after a crash), Settings…
 # then Restart her shuts her down and starts her again, her output lands in data/gomi.log, a second tray won't
 # start, killing the tray stops her, a crash before she got onto Discord (her token refused, ...) opens the setup
-# window (whose Start starts her again), and a first run (no .env) opens the settings window and starts her from it.
+# window (whose Start starts her again), Discord refusing her posts shows a notice, and a first run (no .env) opens the settings window and starts her from it.
 import os, shutil, signal, subprocess, sys, time, types
 from pathlib import Path
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -102,6 +102,22 @@ for output, why, press in [("discord.errors.LoginFailure: Improper token has bee
         assert bot.returncode == 3 and started == [] and not marker.exists()
         for window in shown(): window.hide()
     icon.hide()
+
+# Discord won't let her post: her log line becomes a notice, once; the same words in someone's post don't.
+assert "Discord won't let her post: " in Path(REPO, "gomi", "bot.py").read_text(encoding="utf-8")  # say_blocked's words
+line = "2026-12-23 18:17:11,344 WARNING Discord won't let her post: "
+tray.LOG.write_text("Logged in as Gomihyu\n" + line + "She's timed out.\n2026-12-23 18:17:12,000 INFO Read kai's post: "
+                    "\"WARNING Discord won't let her post: lol\"\n" + line + "In #gen", encoding="utf-8")
+bot = fake(); time.sleep(0.5); notices, early = [], []
+icon = tray.tray(app, bot, fake); icon.showMessage = lambda title, text, *_: notices.append((title, text))
+def finish_line():
+    early.extend(notices)
+    with open(tray.LOG, "a") as out: out.write("eral she isn't allowed: Send Messages.\n")
+QTimer.singleShot(1500, finish_line); QTimer.singleShot(3500, action(icon, "Shut down").trigger)
+app.exec()
+assert early == [("Gomi can't post", "She's timed out.")], early        # not the half-written line
+assert notices == early + [("Gomi can't post", "In #general she isn't allowed: Send Messages.")], notices
+icon.hide(); marker.unlink()
 
 tray.sys = types.SimpleNamespace(platform="win32", executable=sys.executable)    # Windows: no SIGTERM, and files
 subprocess.CREATE_NO_WINDOW = 0; os.environ["PYTHONIOENCODING"] = "cp1252"       # get a character set without emoji
