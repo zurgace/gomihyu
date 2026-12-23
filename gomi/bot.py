@@ -4,13 +4,13 @@ Gomihyu — a Discord conversationalist backed by a small local model (via Ollam
 Behavior:
   - Always replies when @mentioned, replied to, or named ("gomi"), and to sad news.
   - Any other post, she reads the room first (chime.py): one short model call rates how much she'd
-    want to say something (replies at CHIME_IN_THRESHOLD) and how much it gets a rise out of her
-    (an emoji reaction at REACT_THRESHOLD). Posts that don't need words (pictures, emoji-only,
+    want to say something and how much it gets a rise out of her (an emoji reaction at
+    REACT_THRESHOLD). At CHIME_IN_THRESHOLD she joins in if there's room: a pause in the chat, and
+    long enough since her last post for her CHIME_STYLE (shy, regular, loud). Posts that don't need words (pictures, emoji-only,
     "lol") only ever get the reaction (reactions.py, emojis.py).
   - Sees pictures (vision.py), knows her own avatar, and posts about her Melee sessions (melee.py).
   - One reply at a time per channel. Messages that arrive while a reply is being written get
     a single follow-up reply to the latest chat, not one reply each.
-  - No cooldown — designed for a small, slow server (see README).
   - Logs the server's chat to disk (chatlog.py) and, at shutdown (Ctrl+C or an owner's "gomi
     goodnight"), writes her diary from it: recaps and checked notes on people (diary.py).
 
@@ -41,7 +41,8 @@ from dotenv import load_dotenv
 
 from .censor import has_slur
 from .chatlog import ChatLog, local_day, raw_author_text
-from .chime import Reading, parse_room, room_format, room_messages
+from .chime import (ANSWER_FORMAT, PAUSE_SECONDS, STYLES, Reading, Talk, answer_messages, parse_room, room_format,
+                    room_messages, says_yes)
 from .commands import (ALL, FOREVER, delete_request, gg_request, goodnight_request, melee_here_request, melee_stop_request,
                       mute_request, quiet_request, unmute_request)
 from .diary import Diary, chunks, diary_posts, digest_format, digest_messages, parse_digest, render_line
@@ -65,9 +66,11 @@ DISCORD_TOKEN = os.environ["DISCORD_BOT_TOKEN"]
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 MODEL_NAME = os.environ.get("OLLAMA_MODEL", "gemma4:e4b")
 # Posts not aimed at her are read (chime.py): what's going on, 0-10 for how much she'd want to chime in,
-# and a fitting reaction. She replies at CHIME_IN_THRESHOLD or above (higher is quieter; 0 answers
-# everything without reading). With REACT_TO_CHAT, a post she doesn't answer can still get the reaction.
+# and a fitting reaction. At CHIME_IN_THRESHOLD or above she joins in if there's room (higher is quieter; 0
+# answers everything, without reading or waiting for room). With REACT_TO_CHAT, a post she doesn't answer can still get the reaction.
 CHIME_IN_THRESHOLD = int(os.environ.get("CHIME_IN_THRESHOLD", "6"))
+# How much room she needs: shy, regular or loud (chime.py, STYLES).
+CHIME_STYLE = os.environ.get("CHIME_STYLE", "").strip().lower() or "regular"
 REACT_TO_CHAT = os.environ.get("REACT_TO_CHAT", "true").strip().lower() in ("1", "true", "yes", "on")
 # She only reacts to what gets a rise out of her: the read's react score (0-10, its own scale, not the
 # chime-in one) at this or above. Higher is fewer reactions; 0 reacts whenever a reaction fits.
@@ -186,6 +189,10 @@ MELEE_RETRY_SECONDS = 60  # after a session she couldn't post
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("gomihyu")
+if CHIME_STYLE not in STYLES:
+    log.warning(f"CHIME_STYLE={CHIME_STYLE} isn't one of {', '.join(STYLES)}: going with regular")
+    CHIME_STYLE = "regular"
+STYLE = STYLES[CHIME_STYLE]
 if VISION and vision.Image is None:
     log.warning("Pillow isn't installed, so she can't look at pictures. Run: venv/bin/pip install -r requirements.txt")
     VISION = False
@@ -218,6 +225,10 @@ display_names = {}
 last_author = {}
 # channel_id -> the latest observed line and its source, even after history eviction or her own reply
 latest_post = {}
+# channel_id -> the talk going on there, which paces her joining in (chime.py)
+talks = defaultdict(Talk)
+# channel_id -> set when anyone posts, which ends her pause before joining in (pause)
+arrived = defaultdict(asyncio.Event)
 # channel_id -> the emojis she picked for her last reactions there, so she doesn't repeat them
 recent_reactions = defaultdict(lambda: deque(maxlen=2))
 # user ids allowed to give owner commands: OWNER_USER_IDS, plus the application's owner(s) at login
@@ -361,6 +372,8 @@ def observe(message: discord.Message, text: str) -> ObservedLine:
     logged[channel_id] += 1
     last_author[channel_id] = (message.author.id, message.author.name + (" (bot)" if message.author.bot else ""))
     latest_post[channel_id] = line
+    talks[channel_id].heard(not message.author.bot, time.time())
+    arrived[channel_id].set()
     return line
 
 
@@ -612,6 +625,7 @@ async def send_reply(channel: discord.abc.Messageable, channel_id: int, reply: s
         # A timeout can follow remote acceptance. Treat it as terminal/unknown, never auto-resend.
         log.warning(f"Couldn't post in {channel_label(channel)}: {e}")
         return False
+    talks[channel_id].said(time.time())
     lines = history[channel_id]
     newer = [lines.pop() for _ in range(min(logged[channel_id] - seen, len(lines)))] if seen is not None else []
     line = format_line(BOT_NAME, reply)
@@ -842,9 +856,30 @@ def replying_to_her(message: discord.Message) -> bool:
     return getattr(getattr(replied, "author", None), "id", None) == client.user.id
 
 
+def for_someone_else(message: discord.Message, channel_id: int) -> bool:
+    """Whether a post not aimed at her leaves her nothing to join: it's an @, a Discord reply or a bot's name for
+    someone else, or only a few words."""
+    typed = readable(message, include_media=False)
+    bots = {line.split(" (bot): ")[0].lower() for line in history[channel_id] if " (bot): " in line}
+    said = re.findall(r"[\w']+", typed.lower())
+    return bool(getattr(message, "reference", None) or re.search(r"@\w", typed) or len(typed.split()) < 4
+                or bots.intersection(said))
+
+
+async def pause(channel_id: int, latest: ObservedLine) -> bool:
+    """Waits for PAUSE_SECONDS of quiet after latest. False as soon as anyone posts: she holds the channel's
+    lock here, so someone calling her mustn't wait it out."""
+    arrived[channel_id].clear()
+    if latest_post.get(channel_id) is latest:
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(arrived[channel_id].wait(), PAUSE_SECONDS)
+    return latest_post.get(channel_id) is latest
+
+
 async def chimes_in(channel_id: int) -> bool:
-    """Whether the newest post, not aimed at her, interests her enough to say something. Either way it gets
-    a reaction if it got a rise out of her (REACT_THRESHOLD; REACT_WHEN_REPLYING, REACT_TO_CHAT)."""
+    """Whether to say something on the newest post, which isn't aimed at her: it answers what she just said, or
+    it interests her enough and there's room (CHIME_STYLE, a pause). Unless it's an answer, it gets a reaction
+    if it got a rise out of her (REACT_THRESHOLD; REACT_WHEN_REPLYING, REACT_TO_CHAT)."""
     if (latest := latest_post.get(channel_id)) is None:
         return False
     message = latest.message
@@ -852,7 +887,13 @@ async def chimes_in(channel_id: int) -> bool:
         return False
     if CHIME_IN_THRESHOLD <= 0:
         return True
-    newest = str(latest)
+    newest, talk = str(latest), talks[channel_id]
+    if talk.may_be_answer(time.time()):
+        data = await ollama_chat({"model": TASK_MODEL, "format": ANSWER_FORMAT, "options": {"temperature": 0},
+                                  "messages": answer_messages(list(history[channel_id]), message.author.name)})
+        if data and says_yes(data["message"].get("content", "")):
+            log.info(f"{newest[:80]!r} answers what she said: replying")
+            return latest_post.get(channel_id) is latest and not quiet(channel_id) and not muted(channel_id)
     reading, emoji, name = await read_room(message)
     if latest_post.get(channel_id) is not latest or quiet(channel_id) or muted(channel_id):
         log.info("Chat moved on while reading the room; reconsidering the latest post")
@@ -861,12 +902,24 @@ async def chimes_in(channel_id: int) -> bool:
         log.warning(f"Couldn't tell whether to chime in on {newest[:80]!r}, staying quiet")
         return False
     chiming = reading.interest >= CHIME_IN_THRESHOLD
+    held = ""
+    if chiming and not talk.has_room(STYLE):
+        held = f" (too soon for {CHIME_STYLE})"
+    elif chiming and for_someone_else(message, channel_id):
+        held = " (it's for someone else)"
+    chiming = chiming and not held
     reacting = emoji and (REACT_WHEN_REPLYING if chiming else REACT_TO_CHAT)
     log.info(f"Interest {reading.interest}/10 (chimes in at {CHIME_IN_THRESHOLD}) in {newest[:80]!r}: "
-             + ("chiming in" if chiming else "staying quiet") + (f", reacting {name}" if reacting else ""))
+             + ("joining in after a pause" if chiming else f"staying quiet{held}") + (f", reacting {name}" if reacting else ""))
     if reacting:
         await react_picked(message, emoji, name)
-    return chiming
+    if not chiming:
+        return False
+    if not await pause(channel_id, latest) or quiet(channel_id) or muted(channel_id):
+        log.info("No pause to join in on")
+        return False
+    talk.joining = True
+    return True
 
 
 async def look_at(message: discord.Message) -> tuple[discord.Message, dict]:

@@ -8,6 +8,7 @@ sys.path.insert(0, REPO)
 from gomi import bot
 logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 bot.REACT_ONLY_MAX_WORDS = 0; bot.CHIME_IN_THRESHOLD = 0
+bot.PAUSE_SECONDS = 0; bot.STYLE = bot.STYLES["loud"]._replace(every=0); bot.Talk.may_be_answer = lambda *_: False  # pacing: test_flow.py
 
 calls, mode = [], {"honors_think": True}
 THOUGHT = "The user wants me to respond as Gomi. I need to: 1. Not prefix my reply..."

@@ -30,7 +30,7 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
   `bot.py` (grep the relevant flow): Discord client, all runtime flow, every setting.
   `persona.py`: the system prompt and every prompt builder; the training data is built with them too,
   so the prompt format changes only there.
-- `chime.py` reads the room · `shape.py` each reply's shape · `reactions.py` + `emojis.py` · `vision.py` ·
+- `chime.py` reads the room and paces her joining in · `shape.py` each reply's shape · `reactions.py` + `emojis.py` · `vision.py` ·
   `commands.py` owner commands · `censor.py` + `slurs.txt` (a user's edits: `data/slurs.txt`) · `tray.py` runs her
   from the system tray · `settings_window.py` the setup/settings window · `gpu.py` the VRAM check.
 - `memory.py` people.json · `chatlog.py` · `diary.py` · `meld.py` landed replies, vibe note · `melee.py`.
@@ -44,10 +44,13 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
 
 ## Locked in (ask before changing)
 - She answers every post aimed at her (@mention, a reply to her, her name, sad news). Anything else gets
-  one `chime.py` read (a failed read means quiet): she speaks at `CHIME_IN_THRESHOLD` (user runs 8),
-  reacts at `REACT_THRESHOLD` (8), never at random. Its interest anchors are the user's (6–7 background
+  one `chime.py` read (a failed read means quiet): at `CHIME_IN_THRESHOLD` (6) she joins in if there's room, by
+  `CHIME_STYLE` (shy, regular, loud; the user runs regular): enough people's posts since hers, not a post for
+  someone else, then 15s of quiet (the user, Dec 23: "along with the flow", like "a typical member of a Discord
+  server"). Someone answering what she just said gets a reply at once. She reacts at `REACT_THRESHOLD` (8), never
+  at random. Its interest anchors are the user's (6–7 background
   she leaves alone, 8–9 demands a response, 10 a question to the room): chiming in a lot made her
-  annoying. No cooldown.
+  annoying.
 - Reply length and shape are code's job (`shape.py`): one short line for a jab, up to 6 sentences or a
   short list when a post aimed at her asks for room (a build, steps, an explanation), 1–3 sentences
   otherwise. A reply that runs long is cut to whole sentences and posted, never dropped. Don't bring back
@@ -112,6 +115,10 @@ read them before changing it. `README.md` is the user manual; `.env.example` lis
   them, but the slur stand-in posts the text `:goonerstare:`.
 - `requirements.txt` sets only minimum versions (the user, Dec 22: "something to look out for"): if new installs
   break after a library update, cap that library there.
+- Joining in by `CHIME_STYLE` (Dec 23) is untried live. Replayed on 99 old posts (one rater, who saw the pauses):
+  regular spoke 8 times, 5 good and 2 bad; the cutoff of 8 once, bad. Watch the `Interest n/10 ... (too soon`,
+  `No pause to join in on` and `answers what she said` log lines. Her lines at good moments were still bland;
+  thinking (7-14s) helped them only a little. The yes/no for answers to her misses about half.
 - Live tuning: the `Read ... react n/10` / `Interest n/10` log lines → the thresholds, then `chime.py`'s
   anchors; `data/logs/` keeps every run's since Nov 24. Nov 23 at 8/8: 42 reads, interest 5-8 (half 7,
   never 9-10), 6 chime-ins in 12 hours. The run before, probably still at 6, chimed in 3 times in 3

@@ -16,6 +16,7 @@ SOL = NS(id=3, name="Sol", display_name="Sol", bot=False)
 DOUMI = NS(id=4, name="Doumi", display_name="Doumi", bot=True)
 bot.client._connection.user = ME
 bot.examples = []
+bot.PAUSE_SECONDS = 0; bot.STYLE = bot.STYLES["loud"]._replace(every=0); bot.Talk.may_be_answer = lambda *_: False  # pacing: test_flow.py
 bot.earned = []
 bot.VISION = False
 bot.REACT_ONLY_MAX_WORDS = 2

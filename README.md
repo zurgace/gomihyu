@@ -107,9 +107,19 @@ For working on her; the installer above does all of this.
 ## How she behaves
 - **Always answers posts aimed at her**: an @mention, a Discord reply to her, her name, sad news.
 - **Everything else, she reads the room first**: one short model call rates how much she'd want to say
-  something (she replies at `CHIME_IN_THRESHOLD`, default 6) and how much it gets a rise out of her (she
+  something (she may join in at `CHIME_IN_THRESHOLD`, default 6) and how much it gets a rise out of her (she
   reacts at `REACT_THRESHOLD`, default 8). The console shows each read:
   `Read kaz0's post: '...', interest 3, react 9/10 (reacts at 8), 🔥 fits`.
+- **How much she joins in** is up to you: shy, regular or loud, in her settings window (`CHIME_STYLE` in `.env`).
+  | | people's posts between hers | joins a conversation after | times per conversation |
+  |---|---|---|---|
+  | shy | 25 | 5 posts | 1 |
+  | regular | 8 | 2 posts | 3 |
+  | loud | 3 | 1 post | no limit |
+
+  She waits for 15 seconds of quiet first, and leaves posts meant for someone else alone (an @, a Discord reply,
+  another bot's name, a few words). A conversation ends after 10 minutes of quiet. If someone answers what she just
+  said without using her name, she usually notices and replies right away.
 - **Reactions** are for moments: a big win, something really funny or cute, a painful fail. Pictures,
   stickers, emoji-only posts and 1–2 word interjections ("lol wtf") only ever get a reaction; sad news
   gets a reply and `:catsad:`. `gomi/emojis.py` lists every emoji and when to use it: edit the notes to

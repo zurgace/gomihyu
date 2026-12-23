@@ -13,6 +13,7 @@ from gomi import bot, chime, persona, vision
 import discord
 logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 bot.examples = []; bot.CHIME_IN_THRESHOLD = 6; bot.REACT_ONLY_MAX_WORDS = 2
+bot.PAUSE_SECONDS = 0; bot.STYLE = bot.STYLES["loud"]._replace(every=0); bot.Talk.may_be_answer = lambda *_: False  # pacing: test_flow.py
 assert bot.AVATAR_DESCRIPTION == "" and bot.avatar_description == "" and bot.VISION
 NS = types.SimpleNamespace
 

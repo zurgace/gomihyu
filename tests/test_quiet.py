@@ -11,6 +11,7 @@ from gomi import bot
 from gomi.commands import quiet_request as q, unmute_request as u, FOREVER
 logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 bot.examples = []; bot.CHIME_IN_THRESHOLD = 6; bot.REACT_ONLY_MAX_WORDS = 2
+bot.PAUSE_SECONDS = 0; bot.STYLE = bot.STYLES["loud"]._replace(every=0); bot.Talk.may_be_answer = lambda *_: False  # pacing: test_flow.py
 
 D = 30
 qc = {"gomi quiet mode": D, "@Gomihyu quiet mode": D, "gomi quiet mode for an hour": 60, "gomi quiet mode 2h": 120,

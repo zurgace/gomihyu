@@ -131,7 +131,8 @@ env.write_text("# my note\nOLLAMA_MODEL=gomi-bolt\nDISCORD_BOT_TOKEN=good-token\
 window = sw.SettingsWindow(); window.show()
 restarted = []; window.go.connect(lambda: restarted.append(1))
 keys = [line.partition("=")[0] for line in example.splitlines() if "=" in line and not line.startswith("#")]
-assert list(window.fields) == [key for key in keys if key != "DISCORD_BOT_TOKEN"]
+assert list(window.fields) == [key for key in keys if key not in ("DISCORD_BOT_TOKEN", "CHIME_STYLE")]
+assert window.style.currentData() == "regular"                        # not in .env: the default
 assert window.token.text() == "good-token" and window.token.echoMode() == window.token.EchoMode.Password
 assert window.fields["OLLAMA_MODEL"].text() == "gomi-bolt" and window.fields["OLLAMA_THINK"].text() == "true"
 assert window.fields["CHIME_IN_THRESHOLD"].text() == "6"                # not in .env: the default
@@ -147,12 +148,14 @@ window.fields["MUTE_MINUTES"].setText("1.5")                           # minutes
 odd = "it's \"fun\" #1 \\ $5 "
 window.fields["AVATAR_DESCRIPTION"].setText(odd)
 window.fields["BOT_REPLIES"].setText("3")
+window.style.setCurrentIndex(window.style.findData("shy"))
 window.fields["HISTORY_LENGTH"].setText(" ")                          # emptied: its default, not HISTORY_LENGTH=
 window.token.setText("")                                             # blank: the saved token stays
 window.words.setPlainText(window.words.toPlainText() + "zorp\n")
 window.save_button.click()
 saved = dotenv_values(env)
 assert saved["DISCORD_BOT_TOKEN"] == "good-token" and saved["MY_OWN"] == "kept it" and saved["BOT_REPLIES"] == "3"
+assert saved["CHIME_STYLE"] == "shy"
 assert saved["HISTORY_LENGTH"] == "12" and saved["MUTE_MINUTES"] == "1.5"
 assert saved["AVATAR_DESCRIPTION"] == odd.strip() and saved["OLLAMA_MODEL"] == "gomi-bolt", saved
 assert list(saved) == keys + ["MY_OWN"], list(saved)
@@ -164,7 +167,7 @@ assert window.restart.isVisible() and "Saved" in window.status.text() and restar
 window.restart.click()
 assert restarted == [1] and not window.isVisible()
 again = sw.SettingsWindow()                                          # reopened: the edited list
-assert again.words.toPlainText().endswith("zorp\n") and again.fields["BOT_REPLIES"].text() == "3"
+assert again.words.toPlainText().endswith("zorp\n") and again.fields["BOT_REPLIES"].text() == "3" and again.style.currentData() == "shy"
 again.save_button.click(); assert dotenv_values(env) == saved          # saving changes nothing more
 
 # censor.py: data/slurs.txt over the shipped list; an empty list blocks nothing.

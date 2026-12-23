@@ -1,7 +1,8 @@
 """
 Her setup and settings window (user, 2026-12-11: installing her should be as easy as it gets, on Linux and
 Windows, for people who aren't technical, don't read guides and want to play with her right away). One window,
-essentials first: whether the graphics card and Ollama are ready, connecting her to Discord, her blocked words;
+essentials first: whether the graphics card and Ollama are ready, connecting her to Discord, how much she joins
+in, her blocked words;
 every other setting under Advanced.
 
 tray.py opens it instead of starting her while .env has no usable token (a first install: she starts from its
@@ -22,8 +23,8 @@ from pathlib import Path
 from dotenv import dotenv_values
 from PySide6.QtCore import QObject, QProcess, QTimer, Signal
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
-                               QScrollArea, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
+                               QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from . import gpu
 from .censor import DEFAULT, EDITED
@@ -37,6 +38,8 @@ DISCORD_APP = "https://discord.com/api/v10/applications/@me"
 # View Channels, Send Messages, Read Message History, Add Reactions (README, "Setup")
 INVITE = "https://discord.com/oauth2/authorize?client_id={}&scope=bot&permissions=68672"
 MESSAGE_CONTENT = 1 << 18 | 1 << 19  # the app's flag for Message Content Intent: verified bots, other bots
+STYLE = "CHIME_STYLE"
+STYLES = {"shy": "Shy: mostly reads along", "regular": "Regular: joins in now and then", "loud": "Loud: joins in a lot"}
 GREEN, ORANGE, RED = "#2e7d32", "#b26a00", "#c62828"
 
 
@@ -249,6 +252,15 @@ class SettingsWindow(QWidget):
         self.invite.clicked.connect(lambda: open_externally(INVITE.format(self.app_id)))
         layout.addWidget(box("Discord", steps, portal, row, self.checked, self.invite))
 
+        self.style = QComboBox()
+        for style, text in STYLES.items():
+            self.style.addItem(text, style)
+        known = self.style.findData(setting(STYLE).strip().lower())
+        self.style.setCurrentIndex(known if known >= 0 else self.style.findData("regular"))  # as bot.py takes a typo
+        layout.addWidget(box("How much she joins in", wrapped(
+            "In talk that isn't aimed at her. Anyone who says her name, @s her or replies to her gets an answer."),
+            self.style))
+
         self.words = QPlainTextEdit((EDITED if EDITED.exists() else DEFAULT).read_text(encoding="utf-8"))
         self.words.setMinimumHeight(160)
         layout.addWidget(box("Blocked words", wrapped(
@@ -262,8 +274,8 @@ class SettingsWindow(QWidget):
         form = QFormLayout(more)
         self.fields = {}
         for key, default, notes in self.settings:
-            if key == TOKEN:
-                continue  # it's in Discord, above
+            if key in (TOKEN, STYLE):
+                continue  # they're above
             self.fields[key] = QLineEdit(self.env.get(key, default))
             form.addRow(key, self.fields[key])
             if notes:
@@ -335,6 +347,7 @@ class SettingsWindow(QWidget):
                 self.fields[key].setFocus()
                 QTimer.singleShot(0, lambda: self.scroll.ensureWidgetVisible(self.fields[key]))  # once it's laid out
                 return
+        values[STYLE] = self.style.currentData()
         values[TOKEN] = self.token.text().strip() or self.env.get(TOKEN) or PLACEHOLDER  # never drop the token
         save_env(values)
         self.env = values

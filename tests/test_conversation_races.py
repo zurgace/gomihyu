@@ -15,6 +15,7 @@ SOL = NS(id=3, name='Sol', display_name='Sol', bot=False)
 bot.client._connection.user = ME
 bot.examples = []; bot.earned = []
 bot.VISION = False; bot.CHIME_IN_THRESHOLD = 0; bot.REACT_ONLY_MAX_WORDS = 2
+bot.PAUSE_SECONDS = 0; bot.STYLE = bot.STYLES["loud"]._replace(every=0); bot.Talk.may_be_answer = lambda *_: False  # pacing: test_flow.py
 
 
 class Channel:

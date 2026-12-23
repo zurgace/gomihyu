@@ -10,6 +10,7 @@ sys.path.insert(0, REPO)
 from gomi import bot, chime
 logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 bot.examples = []
+bot.PAUSE_SECONDS = 0; bot.STYLE = bot.STYLES["loud"]._replace(every=0); bot.Talk.may_be_answer = lambda *_: False  # pacing: test_flow.py
 assert bot.CHIME_IN_THRESHOLD == 6   # the default
 
 # parse_room: the interest part (the reaction part is in test_reactions.py)

@@ -7,21 +7,94 @@ separate interest rating and a separate emoji picker that only saw the last 5 li
 persona, and reacted 🙄 to a cat photo, a rabbit drawing and a link alike).
 
 Posts that @mention her, reply to her or name her always get a reply, and so does sad news (bot.py);
-they aren't read here. For anything else: she replies at CHIME_IN_THRESHOLD or above; a post she
+they aren't read here. For anything else: she may reply at CHIME_IN_THRESHOLD or above; a post she
 doesn't answer (REACT_TO_CHAT), or one that doesn't need words (a picture, "lol"), gets the reaction the
 read picked only if its react score is REACT_THRESHOLD or above (user, 2026-09-30: she reacted to every
 single post; "react only if the item interests her ... have the scale be slightly different to the post
 scale"). The react scale is its own: a reaction is for a moment, not a conversation, so a question to
 the room or plans score high for talking but low for reacting, and a great joke the other way round.
+
+The score alone made her either silent or annoying: most posts get a 6 or 7, so a cutoff of 8 meant never and 6
+meant three in three minutes. Since 2026-12-23 (the user: go "along with the flow", like "a typical member of a
+Discord server", shy or boisterous) a post at the cutoff only gets her in if there's room: her CHIME_STYLE's
+spacing (STYLES, Talk), not a post for someone else, and PAUSE_SECONDS of quiet first (bot.py's chimes_in). Someone
+answering what she just said, without her name, skips all that (answer_messages). Picked by replaying 99 old posts
+against hand labels: regular spoke 8 times, 5 at good moments, 2 at bad ones; the cutoff of 8 once, at a bad one.
 """
 
 import json
 import math
+from dataclasses import dataclass
 from typing import NamedTuple
 
 from .persona import BOT_NAME, BOT_NICKNAME
 
 MAX_READ = 150
+PAUSE_SECONDS = 15  # of quiet before she joins in: people pause when there's room for someone else
+LULL_SECONDS = 10 * 60  # of nobody posting ends a talk
+ANSWER_SECONDS = 3 * 60  # how long after her post the next one may be an answer to it
+
+
+class Style(NamedTuple):
+    every: int  # people's posts between hers
+    warm: int  # people's posts into a talk before she joins it
+    most: float  # times she joins one talk
+
+
+STYLES = {"shy": Style(25, 5, 1), "regular": Style(8, 2, 3), "loud": Style(3, 1, math.inf)}
+
+
+@dataclass
+class Talk:
+    """The talk going on in a channel, for pacing her. Times are time.time()."""
+    last: float = 0.0  # the newest post, anyone's
+    posts: int = 0  # people's posts in this talk
+    since: float = math.inf  # people's posts since hers
+    spoke: float = 0.0  # her newest post
+    joined: int = 0  # times she joined this talk unasked
+    joining: bool = False  # her next post is her joining in
+
+    def heard(self, person: bool, now: float) -> None:
+        if now - self.last > LULL_SECONDS:
+            self.posts, self.joined, self.since = 0, 0, math.inf
+        self.last, self.joining = now, False
+        self.posts += person
+        self.since += person
+
+    def said(self, now: float) -> None:
+        """She posted, whatever for."""
+        joining = self.joining
+        self.heard(False, now)
+        self.joined += joining
+        self.since, self.spoke = 0, now
+
+    def has_room(self, style: Style) -> bool:
+        return self.since >= style.every and self.posts >= style.warm and self.joined < style.most
+
+    def may_be_answer(self, now: float) -> bool:
+        """Whether the newest post is the first since hers, and soon enough to be an answer to it."""
+        return self.since == 1 and now - self.spoke < ANSWER_SECONDS
+
+
+ANSWER_FORMAT = {"type": "object", "properties": {"answer": {"type": "string", "enum": ["yes", "no"]}}, "required": ["answer"]}
+
+
+def answer_messages(recent: list[str], speaker: str) -> list[dict]:
+    """Asks whether the newest post answers her. On 35 old posts right after hers it caught 4 of 8 answers with no
+    false alarm; the interest score caught 5 but took 6 others for answers."""
+    return [{"role": "user", "content": (
+        f"Group chat, oldest first. {BOT_NAME} is a bot called {BOT_NICKNAME}:\n"
+        + "\n".join(line[:300] for line in recent[-8:])
+        + f"\n\nIs the last message, from {speaker}, a direct answer or comeback to what {BOT_NAME} said? "
+        "no if it's to another person, to everyone, about something else, or only talks about her as 'she' or 'gomi'. JSON.")}]
+
+
+def says_yes(content: str) -> bool:
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return False
+    return isinstance(data, dict) and data.get("answer") == "yes"
 
 
 class Reading(NamedTuple):

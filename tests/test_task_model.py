@@ -12,6 +12,7 @@ from gomi import bot
 logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
 assert bot.MODEL_NAME == "gomi-w1" and bot.TASK_MODEL == "gemma4:e4b" and bot.VISION_MODEL == "gemma4:e4b"
 bot.examples = []; bot.CHIME_IN_THRESHOLD = 6
+bot.PAUSE_SECONDS = 0; bot.STYLE = bot.STYLES["loud"]._replace(every=0); bot.Talk.may_be_answer = lambda *_: False  # pacing: test_flow.py
 NS = types.SimpleNamespace
 calls, interest = [], {"n": 8}
 
